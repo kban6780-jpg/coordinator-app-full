@@ -1,0 +1,140 @@
+const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3';
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function now(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
+const DEFAULT_AGENTS=[
+ {id:'search',name:'بحث وتحقق',type:'بحث وتحقق',connected:true,desc:'متصل عبر خادم التطبيق: يرسل المهمة إلى نموذج الذكاء على الخادم ويعيد نتيجة حقيقية. بلا مفتاح على الخادم يرجع فشلًا صريحًا.',capability:'بحث وتحقق'},
+ {id:'code',name:'برمجة/تطبيقات',type:'برمجة/تطبيقات',connected:true,desc:'متصل عبر خادم التطبيق: مساعدة في كتابة الكود وخطط البناء. لبناء ونشر ملفات خارجية استعمل الوكيل الرئيسي في الرئيسية.',capability:'برمجة/تطبيقات'},
+ {id:'analyze',name:'تحليل ملفات/صور/بيانات',type:'تحليل',connected:true,desc:'متصل عبر خادم التطبيق: تحليل النصوص والبيانات المدخلة وتلخيصها.',capability:'تحليل ملفات/صور/بيانات'},
+ {id:'biz',name:'أعمال/مشاريع/تكاليف',type:'أعمال',connected:true,desc:'متصل عبر خادم التطبيق: تقديرات التكلفة والربح والخطط. لا بيانات بنكية حقيقية.',capability:'أعمال/مشاريع/تكاليف'},
+ {id:'web',name:'تنفيذ ويب',type:'تنفيذ ويب',connected:false,desc:'غير متصل: يحتاج إذن نشر وصلاحيات خارجية. لا ينشر تلقائيًا أبدًا.',capability:'تنفيذ ويب'},
+ {id:'marketing',name:'تسويق',type:'تسويق',connected:true,desc:'متصل عبر خادم التطبيق: توليد مسودات تسويقية. لا نشر دون موافقتك.',capability:'تسويق'},
+ {id:'verify',name:'تحقق',type:'تحقق',connected:true,desc:'متصل عبر خادم التطبيق: مراجعة اكتمال النتائج قبل التسليم.',capability:'تحقق'}
+];
+function agents(){let a=load(LS_AGENTS,null); if(!a){a=DEFAULT_AGENTS; save(LS_AGENTS,a)} return a}
+function tasks(){return load(LS_TASKS,[])}
+function setTasks(t){save(LS_TASKS,t)}
+function logs(){return load(LS_LOG,[])}
+function addLog(msg){let l=logs(); l.unshift({time:now(),msg}); save(LS_LOG,l.slice(0,300)); renderLog()}
+function suggest(type){
+ if(type.includes('برمجة')) return 'برمجة/تطبيقات';
+ if(type.includes('بحث')) return 'بحث وتحقق';
+ if(type.includes('تحليل')) return 'تحليل ملفات/صور/بيانات';
+ if(type.includes('أعمال')) return 'أعمال/مشاريع/تكاليف';
+ if(type.includes('تسويق')) return 'تسويق';
+ if(type.includes('تحقق')) return 'تحقق';
+ if(type.includes('تنفيذ ويب')) return 'تنفيذ ويب';
+ return 'بحث وتحقق';
+}
+function seed(){
+ if(tasks().length===0){
+  const t=[{id:'t_'+Date.now(),name:'اختبار مسار كامل عبر المدير',type:'بحث',priority:'عالية',sensitive:false,approved:true,assistant:'بحث وتحقق',status:'انتظار',result:'',error:'',attempts:0,createdAt:Date.now()}];
+  setTasks(t); addLog('أُنشئت مهمة اختبار المسار — نفذها لترى نتيجة ذكاء حقيقية من الخادم');
+ }
+}
+async function checkServer(){
+ $('connStatus').textContent='جارٍ فحص حالة الخادم…';
+ try{
+  const r=await fetch('/api/status',{cache:'no-store'});
+  const d=await r.json();
+  if(d.configured){
+   $('connStatus').textContent=`🟢 الذكاء الحقيقي مفعّل على الخادم (${d.model})`;
+   $('serverStatus').textContent='الحالة: ✅ مهيأ — المفتاح على الخادم ولا يظهر في المتصفح إطلاقًا.';
+   $('serverStatus').className='note ok';
+  }else{
+   $('connStatus').textContent='🟡 الخادم يعمل لكن الذكاء غير مهيأ بعد';
+   $('serverStatus').textContent='الحالة: الخادم يعمل، لكن لم يُضبط GEMINI_API_KEY في متغيرات بيئة Vercel بعد. اتبع خطوات الإعداد أعلاه ثم أعد النشر.';
+   $('serverStatus').className='note err';
+  }
+  addLog('فحص حالة الخادم: '+(d.configured?'مهيأ':'غير مهيأ'));
+ }catch(e){
+  $('connStatus').textContent='🔴 تعذر الوصول إلى خادم التطبيق';
+  $('serverStatus').textContent='الحالة: تعذر الاتصال بـ /api/status — تأكد أنك تفتح النسخة المنشورة (HTTPS) وليس ملفًا محليًا.';
+  $('serverStatus').className='note err';
+ }
+}
+async function callServerAI(prompt){
+ const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+ let d=null; try{d=await r.json()}catch{}
+ if(!r.ok||!d||!d.ok){
+  const err=new Error((d&&d.error)||('HTTP '+r.status));
+  err.code=(d&&d.code)||'HTTP_ERROR';
+  throw err;
+ }
+ return d;
+}
+function renderStats(){
+ let t=tasks();
+ $('sWaiting').textContent=t.filter(x=>x.status==='انتظار').length;
+ $('sRunning').textContent=t.filter(x=>x.status==='قيد التنفيذ').length;
+ $('sDone').textContent=t.filter(x=>x.status==='مكتملة').length;
+ $('sFailed').textContent=t.filter(x=>x.status==='فاشلة').length;
+ $('counts').textContent=`${t.length} مهمة`;
+}
+function badgeCls(s){return s==='انتظار'?'badge-waiting':s==='قيد التنفيذ'?'badge-running':s==='مكتملة'?'badge-done':'badge-failed'}
+function renderTasks(){
+ let q=($('searchTasks').value||'').trim(); let f=$('filterStatus').value;
+ let t=tasks().filter(x=>(!f||x.status===f)&&(!q||x.name.includes(q)));
+ $('taskList').innerHTML=t.length?t.map(x=>`<div class="task"><strong>${escapeHtml(x.name)}</strong><div class="meta"><span class="${badgeCls(x.status)}">${x.status}</span><span>${x.type}</span><span>${x.priority}</span><span>🤖 ${x.assistant}</span><span>حساس: ${x.sensitive?'نعم':'لا'} • موافق: ${x.approved?'نعم':'لا'}</span><span>محاولات: ${x.attempts||0}</span></div>${x.result?`<p>✅ النتيجة:</p><div class="result-box">${escapeHtml(x.result)}</div>`:''}${x.error?`<p>❌ ${escapeHtml(x.error)}</p>`:''}<div class="actions">${x.sensitive&&!x.approved?`<button onclick="approveTask('${x.id}')">✅ موافقة</button>`:''}${x.status==='انتظار'?`<button onclick="runTask('${x.id}')">▶️ تنفيذ</button>`:''}${x.status==='فاشلة'?`<button onclick="retryTask('${x.id}')">🔁 بديل</button>`:''}<button onclick="delTask('${x.id}')">🗑️ حذف</button></div></div>`).join(''):'<p>لا توجد مهام مطابقة</p>';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function renderAgents(){
+ $('agentList').innerHTML=agents().map(a=>`<div class="agent"><strong>${escapeHtml(a.name)}</strong> <span>${a.connected?'🟢 متصل عبر الخادم':'🔴 يحتاج إعداد'}</span><p>${escapeHtml(a.desc)}</p><p>التخصص: ${escapeHtml(a.type)}</p></div>`).join('');
+}
+function renderLog(){
+ let l=logs();
+ $('logList').innerHTML=l.length?l.map(x=>`<p>🕒 ${x.time} — ${escapeHtml(x.msg)}</p>`).join(''):'<p>السجل فارغ</p>';
+}
+function buildPrompt(x){
+ return `أنت المساعد "${x.assistant}" ضمن نظام مدير التنسيق الذكي. المهمة: ${x.name}\nنوع المهمة: ${x.type} — الأولوية: ${x.priority}.\nنفّذ المهمة باختصار ووضوح بالعربية: ابدأ بالتيجة المباشرة، ثم الخطوات أو التفاصيل الضرورية فقط. لا تدّعِ نشرًا أو دفعًا أو تنفيذًا خارجيًا لم يحدث.`;
+}
+async function runTask(id){
+ let t=tasks(); let x=t.find(v=>v.id===id); if(!x) return;
+ if(x.sensitive && !x.approved){alert('المهمة حساسة — وافق أولاً'); return}
+ x.status='قيد التنفيذ'; x.error=''; x.attempts=(x.attempts||0)+1; setTasks(t); renderAll();
+ try{
+  const d=await callServerAI(buildPrompt(x));
+  x.result=d.text; x.status='مكتملة';
+  addLog(`مكتملة "${x.name}" → ${x.assistant} | عبر ${d.model}`);
+ }catch(e){
+  x.result=''; x.status='فاشلة'; x.error=e.message;
+  addLog(`فاشلة "${x.name}" → ${x.assistant} | ${e.message}`);
+ }
+ setTasks(t); renderAll();
+}
+function approveTask(id){let t=tasks();let x=t.find(v=>v.id===id); if(x){x.approved=true; x.status='انتظار'; setTasks(t); addLog(`موافقة على "${x.name}" — بانتظار التنفيذ`); renderAll(); runTask(id);}}
+function retryTask(id){
+ let t=tasks();let x=t.find(v=>v.id===id); if(!x) return;
+ const alts=agents().filter(a=>a.connected&&a.name!==x.assistant);
+ if(!alts.length){alert('لا يوجد مساعد بديل متصل'); return}
+ x.assistant=alts[0].name; x.error=''; x.status='انتظار'; setTasks(t);
+ addLog(`إعادة بـ "${alts[0].name}" بديلًا لـ "${x.name}"`);
+ renderAll(); runTask(id);
+}
+function delTask(id){let t=tasks(); t=t.filter(v=>v.id!==id); setTasks(t); addLog('حُذفت مهمة'); renderAll()}
+window.approveTask=approveTask; window.runTask=runTask; window.retryTask=retryTask; window.delTask=delTask;
+function renderAll(){renderStats(); renderTasks(); renderAgents(); renderLog();}
+$('btnSend').addEventListener('click', ()=>{
+ const name=$('cmdInput').value.trim(); if(!name){alert('اكتب الأمر أولاً');return}
+ const type=$('cmdType').value, pri=$('cmdPriority').value, sens=$('cmdSensitive').checked;
+ const dup=tasks().find(x=>x.name.trim()===name&&(x.status==='انتظار'||x.status==='قيد التنفيذ'));
+ if(dup){alert('هذه المهمة موجودة أصلًا (منع التكرار): '+dup.name); return}
+ const assistant=suggest(type);
+ const task={id:'t_'+Date.now(),name,type,priority:pri,sensitive:sens,approved:!sens,assistant,status:'انتظار',result:'',error:'',attempts:0,createdAt:Date.now()};
+ let t=tasks(); t.unshift(task); setTasks(t);
+ addLog(`مهمة جديدة "${name}" → ${assistant} | أولوية ${pri} | حساس: ${sens?'نعم (بانتظار الموافقة)':'لا'}`);
+ $('cmdInput').value=''; renderAll();
+ if(sens){alert('مهمة حساسة: بانتظار موافقتك من لوحة المهام'); document.querySelector('[data-tab="tasks"]').click();}
+ else{document.querySelector('[data-tab="tasks"]').click(); runTask(task.id);}
+});
+$('btnCheckServer').addEventListener('click', checkServer);
+$('searchTasks').addEventListener('input', renderTasks);
+$('filterStatus').addEventListener('change', renderTasks);
+$('btnAddAgent').addEventListener('click', ()=>{ if(!$('newAgentApprove').checked){alert('أولاً فعّل موافقتك على إضافة المساعد'); return} const n=$('newAgentName').value.trim(); if(!n) return; let a=agents(); a.push({id:'a_'+Date.now(),name:n,type:$('newAgentType').value,connected:false,desc:'أُضيف بموافقتك لكنه غير متصل — يحتاج إعدادًا خارجيًا.',capability:'custom'}); save(LS_AGENTS,a); addLog(`أُضيف مساعد جديد "${n}" (غير متصل)`); $('newAgentName').value=''; renderAgents(); });
+$('btnExport').addEventListener('click', ()=>{const blob=new Blob([JSON.stringify({tasks:tasks(),agents:agents(),logs:logs()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coordinator-export-v3.json';a.click();});
+$('btnClearLog').addEventListener('click', ()=>{if(confirm('مسح السجل؟')){save(LS_LOG,[]); renderLog()}});
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click', ()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active')); document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $('tab-'+b.dataset.tab).classList.add('active');}));
+seed(); renderAll(); checkServer();
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

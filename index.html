@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<title>مدير التنسيق الذكي AI</title>
+<meta name="description" content="مدير التنسيق الذكي — وكيل رئيسي ينسق بين المساعدين ويتابع المهام عبر ذكاء حقيقي من الخادم">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="المدير الذكي">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand"><span class="logo">🧠</span><div><h1>مدير التنسيق الذكي AI</h1><p id="connStatus">جارٍ فحص حالة الخادم…</p></div></div>
+  <div class="counts" id="counts">0 مهمة</div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button data-tab="home" class="active">🏠 الرئيسية</button>
+  <button data-tab="tasks">📋 المهام</button>
+  <button data-tab="agents">🤖 المساعدون</button>
+  <button data-tab="log">🪵 السجل</button>
+</nav>
+
+<main>
+<section id="tab-home" class="panel active">
+  <div class="card">
+    <h2>الوكيل الرئيسي</h2>
+    <p>اكتب أمرك هنا، والمدير يقسمه ويوزعه على أنسب مساعد ويتابع النتيجة. المهام البسيطة ينفذها مباشرة.</p>
+    <label>أمر جديد<textarea id="cmdInput" rows="3" placeholder="مثال: دراسة مشروع تسويق بالعمولة أو بناء تطبيق صغير..."></textarea></label>
+    <div class="row">
+      <label>النوع<select id="cmdType"><option>تنسيق عام</option><option>بحث</option><option>برمجة/تطبيقات</option><option>تحليل ملفات/صور/بيانات</option><option>أعمال/مشاريع/تكاليف</option><option>تنفيذ ويب</option><option>تسويق</option><option>تحقق</option><option>تنفيذ مباشر</option></select></label>
+      <label>الأولوية<select id="cmdPriority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select></label>
+    </div>
+    <label class="check"><input type="checkbox" id="cmdSensitive"> إجراء حساس (يستدعي الموافقة قبل التنفيذ: نشر/دفع/حذف)</label>
+    <button id="btnSend" class="primary">إرسال للمدير ⚡</button>
+  </div>
+  <div class="card">
+    <h2>ملخص اليوم</h2>
+    <div class="stats">
+      <div><strong id="sWaiting">0</strong><span>انتظار</span></div>
+      <div><strong id="sRunning">0</strong><span>قيد التنفيذ</span></div>
+      <div><strong id="sDone">0</strong><span>مكتملة</span></div>
+      <div><strong id="sFailed">0</strong><span>فاشلة</span></div>
+    </div>
+    <p class="note" id="homeNote">النسخة السيرفرية: الذكاء الحقيقي يعمل عبر الخادم بعد ضبط المفتاح في متغيرات بيئة النشر. لا توجد نتائج تجريبية مزيفة — عند غياب الإعداد تُسجَّل المهمة فاشلة بسبب واضح.</p>
+  </div>
+</section>
+
+<section id="tab-tasks" class="panel">
+  <div class="card">
+    <h2>لوحة المهام والمشاريع</h2>
+    <div class="row">
+      <input id="searchTasks" placeholder="🔍 بحث...">
+      <select id="filterStatus"><option value="">كل الحالات</option><option>انتظار</option><option>قيد التنفيذ</option><option>مكتملة</option><option>فاشلة</option></select>
+    </div>
+    <div id="taskList"></div>
+  </div>
+</section>
+
+<section id="tab-agents" class="panel">
+  <div class="card">
+    <h2>🔐 حالة الخادم وإعداد الذكاء</h2>
+    <p>في هذه النسخة <strong>لا يوجد حقل مفتاح في المتصفح إطلاقًا</strong>. المفتاح يُضبط مرة واحدة في Vercel ويبقى على الخادم:</p>
+    <ol class="steps">
+      <li>افتح لوحة Vercel → مشروع هذا التطبيق → <b>Settings → Environment Variables</b>.</li>
+      <li>أضف متغيرًا باسم <code dir="ltr">GEMINI_API_KEY</code> وقيمته مفتاح Gemini الخاص بك (من aistudio.google.com/app/apikey).</li>
+      <li>اختياري: <code dir="ltr">GEMINI_MODEL</code> (الافتراضي <code dir="ltr">gemini-2.5-flash</code>).</li>
+      <li>أعد النشر (Deployments → ⋯ → Redeploy) ثم اضغط «فحص الحالة» هنا.</li>
+    </ol>
+    <div class="row">
+      <button id="btnCheckServer" class="primary">🔎 فحص الحالة</button>
+    </div>
+    <p id="serverStatus" class="note">الحالة: لم يُفحص بعد.</p>
+  </div>
+  <div class="card">
+    <h2>المساعدون والأدوات</h2>
+    <p>الحالة الصادقة: ما هو متصل فعليًا وما يحتاج إعدادًا. لا تُضاف مساعدين جدد دون موافقتك.</p>
+    <div id="agentList"></div>
+    <h3>إضافة مساعد جديد (بعد موافقتك)</h3>
+    <div class="row">
+      <input id="newAgentName" placeholder="اسم المساعد">
+      <select id="newAgentType"><option>بحث وتحقق</option><option>برمجة/تطبيقات</option><option>تحليل</option><option>أعمال</option><option>تنفيذ ويب</option><option>تسويق</option><option>تحقق</option></select>
+    </div>
+    <label class="check"><input type="checkbox" id="newAgentApprove"> أفهم وأوافق على إضافة هذا المساعد وتفعيله</label>
+    <button id="btnAddAgent">إضافة المساعد</button>
+  </div>
+</section>
+
+<section id="tab-log" class="panel">
+  <div class="card">
+    <h2>سجل القرارات والنتائج</h2>
+    <div id="logList"></div>
+    <button id="btnExport">📥 تصدير السجل JSON</button>
+    <button id="btnClearLog" class="danger">مسح السجل</button>
+  </div>
+</section>
+</main>
+
+<footer>مدير التنسيق الذكي AI — نسخة سيرفرية • لا نشر ولا دفع دون موافقتك • المفتاح على الخادم فقط</footer>
+<script src="app.js"></script>
+</body>
+</html>
