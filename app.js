@@ -108,7 +108,7 @@ async function checkServer(){
    $('serverStatus').className='note ok';
   }else{
    $('connStatus').textContent='🟡 الذكاء غير مهيأ بعد — الصق مفتاحًا في الإعداد';
-   $('serverStatus').textContent='الحالة: لم يُضبط أي مفتاح بعد. الصق مفتاحًا واحدًا على الأقل في في الإعداد أعلاه (الأسرع — بلا Vercel) ثم اضغط «حفظ المفاتيح».';
+   $('serverStatus').textContent='الحالة: لم يُضبط أي مفتاح بعد. الصق مفتاحًا واحدًا على الأقل في الإعداد أعلاه (الأسرع — بلا Vercel) ثم اضغط «حفظ المفاتيح».';
    $('serverStatus').className='note err';
   }
   addLog('فحص الحالة: '+(anyReady?'مهيأ':'غير مهيأ'));
@@ -138,7 +138,7 @@ async function checkMemory(){
  }catch(e){
   memoryReady=false;
   if(e.code==='MEMORY_NOT_CONFIGURED'){
-   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — الصق مفتاح Zep في في الإعداد أعلاه ثم اضغط «حفظ المفاتيح».';
+   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — الصق مفتاح Zep في الإعداد أعلاه ثم اضغط «حفظ المفاتيح».';
   }else{
    $('memStatus').textContent='الحالة: تعذر فحص الذاكرة: '+e.message;
   }
