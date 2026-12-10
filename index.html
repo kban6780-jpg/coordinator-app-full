@@ -23,9 +23,9 @@
 
 <nav class="tabs" role="tablist">
   <button data-tab="home" class="active">🏠 الرئيسية</button>
-  <button data-tab="wabi">🟢 Wabi مباشرة</button>
+  <button data-tab="wabi">💬 اسأل</button>
   <button data-tab="tasks">📋 المهام</button>
-  <button data-tab="agents">🤖 المساعدون</button>
+  <button data-tab="agents">⚙️ الإعداد</button>
   <button id="btnMore" style="position:relative">⋯</button>
   <div id="moreMenu" class="hidden" style="position:absolute;left:10px;margin-top:-8px">
     <button data-tab="log" style="min-width:110px">🪵 السجل</button>
@@ -38,12 +38,8 @@
     <h2>الوكيل الرئيسي</h2>
     <p>اكتب أمرك — المدير يقسمه ويوزعه ويتابع.</p>
     <label>أمر جديد<textarea id="cmdInput" rows="3" placeholder="مثال: دراسة مشروع تسويق بالعمولة أو بناء تطبيق صغير..."></textarea></label>
-    <div class="row">
-      <label>النوع<select id="cmdType"><option>تنسيق عام</option><option>بحث</option><option>برمجة/تطبيقات</option><option>تحليل ملفات/صور/بيانات</option><option>أعمال/مشاريع/تكاليف</option><option>تنفيذ ويب</option><option>تسويق</option><option>تحقق</option><option>تنفيذ مباشر</option></select></label>
-      <label>الأولوية<select id="cmdPriority"><option>عالية</option><option selected>متوسطة</option><option>منخفضة</option></select></label>
-    </div>
-    <label class="check"><input type="checkbox" id="cmdSensitive"> إجراء حساس (يستدعي الموافقة قبل التنفيذ: نشر/دفع/حذف)</label>
-    <button id="btnSend" class="primary">إرسال للمدير ⚡</button>
+    <p class="note">اكتب برك واضغط الزر — النوع والمساعد يُختاروا تلقائيًا.</p>
+    <button id="btnSend" class="primary">إرسال وتشغيل ⚡</button>
   </div>
   <div class="card">
     <h2>ملخص اليوم</h2>
@@ -53,26 +49,21 @@
       <div><strong id="sDone">0</strong><span>مكتملة</span></div>
       <div><strong id="sFailed">0</strong><span>فاشلة</span></div>
     </div>
-    <p class="note" id="homeNote">ضع مفتاحًا واحدًا في تبويب المساعدون ليعمل الذكاء. بلا مفتاح تُسجَّل المهمة فاشلة بسبب واضح.</p>
+    <p class="note" id="homeNote">ضع مفتاحًا واحدًا في الإعداد ليعمل الذكاء.</p>
   </div>
 </section>
 
 <section id="tab-wabi" class="panel">
   <div class="card">
-    <h2>🟢 تواصل مع Wabi مباشرة</h2>
-    <p>كلّم Wabi من التطبيق: سؤال، خطة، أو حوّل أي رد يبدأ بـ <code dir="ltr">مهمة:</code> إلى مهمة بضغطة. نفس مفاتيحك وذاكرة Zep.</p>
-    <p class="note">📩 توكن إلى Wabi: ضغطة زر واحدة «انسخ توكن → Wabi» تنسخ التوكن وتفتح Wabi جاهزة للصق — وأنا نردّ عليك بتوكن <code dir="ltr">WABI-RESULT:v1:…</code> تستورده من البطاقة أدناه.</p>
+    <h2>🟢 اسأل مباشرة</h2>
+    <p>اكتب سؤالك وسيرد عليك هنا مباشرة — بلا توكن ولا نسخ.</p>
     <div class="row skills">
       <button class="skill" data-skill="خطط لي مشروع تسويق بالعمولة من الصفر: الفكرة، الجمهور، قنوات مجانية، خطوات أول أسبوع.">💡 خطط مشروع</button>
       <button class="skill" data-skill="لخّص لي آخر ما حفظته الذاكرة واقترح 3 مهام تالية منطقية.">🧠 لخّص الذاكرة</button>
       <button class="skill" data-skill="دراسة سريعة: ما هو أفضل نموذج برمجة مجاني اليوم للهاتف؟ اذكر الاسم والنموذج وحدوده.">🔍 دراسة سريعة</button>
       <button class="skill" data-skill="قيّم هذه الفكرة وقل لي أول خطوة عملية: ">⚡ قيّم فكرة</button>
     </div>
-    <p id="wabiStatus" class="note">الحالة: لم تُفحص بعد.</p>
-    <div class="row">
-      <button id="btnWabiCheck" class="primary">🔎 فحص قناة Wabi</button>
-      <button id="btnWabiClear">🧹 مسح المحادثة</button>
-    </div>
+    <p id="wabiStatus" class="note">✍️ اكتب سؤالك واضغط إرسال.</p>
   </div>
   <div class="card">
     <h2>💬 محادثتك مع Wabi</h2>
@@ -80,26 +71,6 @@
     <label>رسالتك إلى Wabi<textarea id="wabiInput" rows="3" placeholder="مثال: ابنِ لي خطة تسويق لـ Cash2Play للأسبوع القادم..."></textarea></label>
     <button id="btnWabiSend" class="primary">إرسال إلى Wabi 🟢</button>
     <p class="note">المحادثة تُحفظ في جهازك فقط (حضور المحادثة). عند وجود مفتاح ملصق يستخدمه Wabi أولًا، وإلا يستعمل مفتاح الخادم.</p>
-  </div>
-  <div class="card">
-    <h2>📩 توكن إلى Wabi</h2>
-    <p>زر «📩 انسخ توكن → Wabi» في كل مهمة، أو الزر العام هنا، يولّد توكن مهمة منسّقًا (<code dir="ltr">WABI-TASK:v1:…</code>) وينسخه مباشرة للحافظة ثم يفتح محادثة Wabi جاهزة للصق. التوكن <strong>ليس</strong> مفتاح API ولا سرًا — هو نص عادي يحمل بيانات المهمة فقط.</p>
-    <div class="row">
-      <button id="btnMakeToken" class="primary">📩 انسخ توكن → Wabi</button>
-      <button id="btnShareToken">📤 مشاركة</button>
-      <button id="btnOpenWabi" style="display:none">↗ افتح Wabi</button>
-    </div>
-    <label>التوكن المولّد (للنسخ اليدوي)<textarea id="tokenOut" rows="4" readonly placeholder="سيظهر التوكن هنا بعد الضغط على الزر — يُنسخ تلقائيًا إن أمكن."></textarea></label>
-    <p id="tokenStatus" class="note">لم يُولَّد أي توكن بعد.</p>
-    <h3>🔗 فتح Wabi تلقائيًا (مرة واحدة)</h3>
-    <p>الصق رابط محادثة Wabi مرة واحدة، ومن بعد كل ضغطة «انسخ توكن» سينسخ التوكن ويفتح Wabi جاهزة للصق. الرابط يُحفظ في جهازك فقط، لا يطلع للمستودع.</p>
-    <label>رابط Wabi<input id="wabiChatUrlInput" dir="ltr" placeholder="https://..."></label>
-    <div class="row"><button id="btnSaveWabiUrl">💾 حفظ الرابط</button></div>
-    <p id="wabiUrlStatus" class="note">لم يُحفظ رابط بعد.</p>
-    <h3>⬇️ استيراد توكن نتيجة من Wabi</h3>
-    <p>بعد أن يرد Wabi عليك في المحادثة، الصق هنا توكن النتيجة <code dir="ltr">WABI-RESULT:v1:…</code> ليُسجَّل في المهمة الأصلية (أو يُنشئ مهمة مكتملة) ويُحفظ في الذاكرة.</p>
-    <label>توكن النتيجة<textarea id="tokenResultInput" rows="3" dir="ltr" placeholder="WABI-RESULT:v1:..."></textarea></label>
-    <button id="btnImportResult" class="primary">⬇️ استيراد النتيجة وتسجيلها</button>
   </div>
 </section>
 
@@ -116,11 +87,12 @@
 
 <section id="tab-agents" class="panel">
   <div class="card">
-    <h2>🔑 مفاتيح API داخل التطبيق (نسخ/لصق)</h2>
+    <h2>🔑 المفتاح (مرة واحدة)</h2>
     <p>المفاتيح تبقى في جهازك فقط ولا تُنشر أبدًا. مفتاح واحد يكفي؛ اثنان أفضل. هاتها من: <code dir="ltr">aistudio.google.com/app/apikey</code> أو <code dir="ltr">console.groq.com</code> · الذاكرة من <code dir="ltr">getzep.com</code></p>
     <label>مفتاح Gemini (مجاني بلا بطاقة)
       <input id="keyGemini" dir="ltr" type="password" autocomplete="off" placeholder="AIza…">
     </label>
+    <details><summary>خيارات متقدمة (اختياري)</summary>
     <label>مفتاح Groq (مجاني بلا بطاقة)
       <input id="keyGroq" dir="ltr" type="password" autocomplete="off" placeholder="gsk_…">
     </label>
@@ -139,6 +111,7 @@
     <label>نموذج OpenRouter (اختياري)
       <input id="modelOpenrouter" dir="ltr" type="text" autocomplete="off" placeholder="مثال: openrouter/free">
     </label>
+    </details>
     <div class="row">
       <button id="btnSaveKeys" class="primary">💾 حفظ المفاتيح في جهازي</button>
       <button id="btnClearKeys" class="danger">🗑️ مسح كل المفاتيح</button>
@@ -147,8 +120,8 @@
   </div>
   <div class="card">
     <h2>🔐 حالة الخادم وإعداد الذكاء</h2>
-    <p>الطريقة الأسرع: الصق مفتاحًا في بطاقة <strong>«مفاتيح API داخل التطبيق»</strong> أعلاه — يعمل فورًا بلا Vercel. (اختياري) يمكنك أيضًا ضبط المفاتيح مرة واحدة على الخادم:</p>
-    <ol class="steps">
+    <p>الطريقة الأسرع: الصق مفتاحًا في بطاقة <strong>«الإعداد»</strong> أعلاه — يعمل فورًا بلا Vercel. (اختياري) يمكنك أيضًا ضبط المفاتيح مرة واحدة على الخادم:</p>
+    <details><summary>إعداد متقدم على الخادم (اختياري)</summary><ol class="steps">
       <li>افتح لوحة Vercel → مشروع هذا التطبيق → <b>Settings → Environment Variables</b>.</li>
       <li>أضف مفتاحًا واحدًا على الأقل (أحسن: اثنان):
         <code dir="ltr">GEMINI_API_KEY</code> من aistudio.google.com/app/apikey، أو
@@ -157,7 +130,7 @@
       </li>
       <li>اختياري: <code dir="ltr">GEMINI_MODEL</code> / <code dir="ltr">GROQ_MODEL</code> / <code dir="ltr">OPENROUTER_MODEL</code> لتغيير النموذج.</li>
       <li>أعد النشر (Deployments → ⋯ → Redeploy) ثم اضغط «فحص الحالة» هنا. عند وجود مفتاح ملصق في جهازك يُستخدم أولًا.</li>
-    </ol>
+    </ol></details>
     <div class="row">
       <button id="btnCheckServer" class="primary">🔎 فحص الحالة</button>
     </div>
@@ -166,10 +139,10 @@
   </div>
   <div class="card">
     <h2>🧠 الذاكرة (Zep)</h2>
-    <p>ذاكرة طويلة الأمد: التطبيق يحفظ ملاحظاتك ونتائج المهام في Zep ويسترجعها قبل كل تنفيذ. الصق مفتاح Zep في بطاقة «مفاتيح API داخل التطبيق» أعلاه (الأسرع) — أو اضبط <code dir="ltr">ZEP_API_KEY</code> في Vercel يبقى على الخادم.</p>
+    <p>ذاكرة طويلة الأمد: التطبيق يحفظ ملاحظاتك ونتائج المهام في Zep ويسترجعها قبل كل تنفيذ. الصق مفتاح Zep في بطاقة «الإعداد» أعلاه (الأسرع) — أو اضبط <code dir="ltr">ZEP_API_KEY</code> في Vercel يبقى على الخادم.</p>
     <ol class="steps">
       <li>سجّل في Zep (getzep.com) وانسخ مفتاح API للمشروع.</li>
-      <li>الصقه في بطاقة «مفاتيح API داخل التطبيق» أعلاه ← «حفظ المفاتيح» (أو أضف <code dir="ltr">ZEP_API_KEY</code> في Vercel ثم أعد النشر).</li>
+      <li>الصقه في بطاقة «الإعداد» أعلاه ← «حفظ المفاتيح» (أو أضف <code dir="ltr">ZEP_API_KEY</code> في Vercel ثم أعد النشر).</li>
       <li>اضغط «فحص الذاكرة» — سيُنشأ مستخدم الذاكرة تلقائيًا عند الحاجة.</li>
     </ol>
     <div class="row">
@@ -208,7 +181,7 @@
 </section>
 </main>
 
-<footer>مدير التنسيق الذكي AI — v3.6 • قناة Wabi مباشرة • زر توكن ذكي يفتح Wabi • لا نشر ولا دفع دون موافقتك • المفاتيح في جهازك فقط أو على الخادم</footer>
+<footer>مدير التنسيق الذكي AI — v4.0 بسيطة • بلا توكن ولا نسخ • مهمة في ≤3 ضغطات • لا نشر ولا دفع دون موافقتك</footer>
 <script src="app.js"></script>
 </body>
 </html>

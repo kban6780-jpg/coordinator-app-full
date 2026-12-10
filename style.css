@@ -2,12 +2,12 @@
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,sans-serif;background:radial-gradient(1200px 500px at 80% -10%,#1b2a5e 0%,var(--bg) 55%);color:var(--txt);padding-bottom:40px;min-height:100vh}
 .topbar{display:flex;justify-content:space-between;align-items:center;padding:14px;background:rgba(10,16,36,.92);border-bottom:1px solid var(--line);backdrop-filter:blur(6px)}
 .brand{display:flex;gap:10px;align-items:center;min-width:0}.logo{font-size:32px}h1{font-size:18px;margin:0;color:#fff}h2{font-size:16px;margin:0 0 8px;color:#fde68a}h3{font-size:14px;margin:16px 0 6px;color:#e2e8f0}#connStatus{color:var(--mut);font-size:12px;margin:2px 0 0}.counts{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap;color:#fff}
-.tabs{display:flex;gap:6px;padding:10px;overflow:auto}.tabs button{background:var(--card);color:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;flex:1;min-width:86px}.tabs button.active{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#241505;font-weight:800;border-color:#fbbf24}
+.tabs{display:flex;gap:6px;padding:10px;overflow:auto}.tabs button{background:var(--card);color:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 10px;flex:1;min-width:72px;min-height:56px;font-size:15px}.tabs button.active{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#241505;font-weight:800;border-color:#fbbf24}
 main{padding:2px 12px;max-width:900px;margin:auto}.panel{display:none}.panel.active{display:block}
 .card{background:linear-gradient(180deg,#17234a,#121b36);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.25)}
 .card p{color:#e8edfa}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.row>*{flex:1;min-width:140px}label{display:block;margin:8px 0;font-size:13px;color:#dbe4f7}textarea,input,select{width:100%;background:#0d1530;color:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:4px;font-size:16px}textarea::placeholder,input::placeholder{color:#8ea0c9}
-button{background:#243259;color:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;width:100%;font-size:15px}button:hover{border-color:#4a5fa0}.primary{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#241505;font-weight:800;font-size:16px;border-color:#fbbf24}.danger{background:#4a1220;color:#ffe4e6}.btn-disabled{opacity:.55;pointer-events:none}
+button{background:#243259;color:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;width:100%;font-size:16px;min-height:56px}button:hover{border-color:#4a5fa0}.primary{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#241505;font-weight:800;font-size:16px;border-color:#fbbf24}.danger{background:#4a1220;color:#ffe4e6}.btn-disabled{opacity:.55;pointer-events:none}
 .stats{display:flex;gap:8px}.stats div{flex:1;text-align:center;background:#0d1530;border:1px solid var(--line);border-radius:12px;padding:10px;min-width:70px}.stats strong{display:block;font-size:22px;color:#fde68a}.stats span{color:var(--mut);font-size:12px}
 .task{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:#0d1530}.meta{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;margin:6px 0;color:#fff}.meta span{background:#243259;padding:4px 8px;border-radius:999px}
 .badge-waiting{background:#7c2d12!important;color:#ffedd5}.badge-running{background:#1d4ed8!important;color:#dbeafe}.badge-done{background:#047857!important;color:#d1fae5}.badge-failed{background:#9f1239!important;color:#ffe4e6}
@@ -32,3 +32,8 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:14px;line-heigh
 
 #moreMenu{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;gap:6px;z-index:20}
 #moreMenu.hidden{display:none}
+
+/* v4.0 simple Android: big taps, details clean */
+details summary{cursor:pointer;padding:12px;background:#243259;border-radius:12px;font-weight:800}
+textarea{font-size:17px;min-height:90px}
+@media(max-width:640px){.tabs{flex-wrap:wrap}.tabs button{flex:1 1 30%}}
