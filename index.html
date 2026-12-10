@@ -70,14 +70,40 @@
     <p>في هذه النسخة <strong>لا يوجد حقل مفتاح في المتصفح إطلاقًا</strong>. المفتاح يُضبط مرة واحدة في Vercel ويبقى على الخادم:</p>
     <ol class="steps">
       <li>افتح لوحة Vercel → مشروع هذا التطبيق → <b>Settings → Environment Variables</b>.</li>
-      <li>أضف متغيرًا باسم <code dir="ltr">GEMINI_API_KEY</code> وقيمته مفتاح Gemini الخاص بك (من aistudio.google.com/app/apikey).</li>
-      <li>اختياري: <code dir="ltr">GEMINI_MODEL</code> (الافتراضي <code dir="ltr">gemini-2.5-flash</code>).</li>
+      <li>أضف مفتاحًا واحدًا على الأقل (أحسن: اثنان):
+        <code dir="ltr">GEMINI_API_KEY</code> من aistudio.google.com/app/apikey، أو
+        <code dir="ltr">GROQ_API_KEY</code> من console.groq.com (مجاني بلا بطاقة)، أو
+        <code dir="ltr">OPENROUTER_API_KEY</code> من openrouter.ai/keys (نماذج مجانية).
+      </li>
+      <li>اختياري: <code dir="ltr">GEMINI_MODEL</code> / <code dir="ltr">GROQ_MODEL</code> / <code dir="ltr">OPENROUTER_MODEL</code> لتغيير النموذج.</li>
       <li>أعد النشر (Deployments → ⋯ → Redeploy) ثم اضغط «فحص الحالة» هنا.</li>
     </ol>
     <div class="row">
       <button id="btnCheckServer" class="primary">🔎 فحص الحالة</button>
     </div>
     <p id="serverStatus" class="note">الحالة: لم يُفحص بعد.</p>
+    <div id="providerList"></div>
+  </div>
+  <div class="card">
+  <div class="card">
+    <h2>🧠 الذاكرة (Zep)</h2>
+    <p>ذاكرة طويلة الأمد: التطبيق يحفظ ملاحظاتك ونتائج المهام في Zep ويسترجعها قبل كل تنفيذ. المفتاح يُضبط في Vercel فقط (<code dir="ltr">ZEP_API_KEY</code>) ولا يظهر هنا أبدًا.</p>
+    <ol class="steps">
+      <li>سجّل في Zep (getzep.com) وانسخ مفتاح API للمشروع.</li>
+      <li>أضف في Vercel → Environment Variables متغيرًا باسم <code dir="ltr">ZEP_API_KEY</code> وقيمته مفتاحك.</li>
+      <li>أعد النشر (Redeploy) ثم اضغط «فحص الذاكرة» — سيُنشأ مستخدم الذاكرة تلقائيًا على الخادم.</li>
+    </ol>
+    <div class="row">
+      <button id="btnCheckMemory" class="primary">🔎 فحص الذاكرة</button>
+    </div>
+    <p id="memStatus" class="note">الحالة: لم تُفحص بعد.</p>
+    <label>ملاحظة لحفظها في الذاكرة<textarea id="memNote" rows="2" placeholder="مثال: مشروع التسويق بالعمولة ناجح مع جمهور الشباب..."></textarea></label>
+    <button id="btnMemSave">💾 حفظ في الذاكرة</button>
+    <div class="row">
+      <input id="memQuery" placeholder="🔍 سؤال للذاكرة...">
+      <button id="btnMemSearch">استرجاع</button>
+    </div>
+    <div id="memResult"></div>
   </div>
   <div class="card">
     <h2>المساعدون والأدوات</h2>

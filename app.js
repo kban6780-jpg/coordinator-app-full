@@ -1,4 +1,4 @@
-const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3';
+const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3', LS_ZEP='ai_coord_zep_graph_v3';
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
@@ -39,8 +39,10 @@ async function checkServer(){
  try{
   const r=await fetch('/api/status',{cache:'no-store'});
   const d=await r.json();
+  const plist=$('providerList');
+  plist.innerHTML=(d.providers||[]).map(p=>`<div class="agent"><strong>${escapeHtml(p.name)}</strong> <span>${p.configured?'🟢':'🔴'}</span><p>النموذج: ${escapeHtml(p.model)}</p></div>`).join('');
   if(d.configured){
-   $('connStatus').textContent=`🟢 الذكاء الحقيقي مفعّل على الخادم (${d.model})`;
+   $('connStatus').textContent=`🟢 الذكاء الحقيقي مفعّل على الخادم (${d.provider} / ${d.model})`;
    $('serverStatus').textContent='الحالة: ✅ مهيأ — المفتاح على الخادم ولا يظهر في المتصفح إطلاقًا.';
    $('serverStatus').className='note ok';
   }else{
@@ -55,8 +57,55 @@ async function checkServer(){
   $('serverStatus').className='note err';
  }
 }
+function zepId(){return load(LS_ZEP,'')}
+function setZepId(v){save(LS_ZEP,v)}
+let memoryReady=false;
+async function memPost(body){
+ const r=await fetch('/api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ let d=null; try{d=await r.json()}catch{}
+ if(!r.ok||!d||!d.ok){const e=new Error((d&&d.error)||('HTTP '+r.status)); e.code=(d&&d.code)||'HTTP_ERROR'; throw e}
+ if(d.userUuid) setZepId(d.userUuid);
+ return d;
+}
+async function checkMemory(){
+ $('memStatus').textContent='جارٍ فحص الذاكرة…';
+ try{
+  await memPost({action:'ensure', userUuid: zepId()||undefined});
+  memoryReady=true;
+  $('memStatus').textContent='الحالة: ✅ الذاكرة مهيأة (Zep) — الملاحظات ونتائج المهام تُحفظ وتُسترجع قبل كل تنفيذ.';
+  $('memStatus').className='note ok';
+ }catch(e){
+  memoryReady=false;
+  if(e.code==='MEMORY_NOT_CONFIGURED'){
+   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — ضع ZEP_API_KEY في متغيرات بيئة Vercel ثم أعد النشر (الخطوات أعلاه).';
+  }else{
+   $('memStatus').textContent='الحالة: تعذر فحص الذاكرة: '+e.message;
+  }
+  $('memStatus').className='note err';
+ }
+}
+async function memAdd(text, silent){
+ if(!text||!text.trim()) return;
+ try{
+  await memPost({action:'add', text, userUuid: zepId()||undefined});
+  memoryReady=true;
+  if(!silent){$('memResult').innerHTML='<p>✅ حُفظت في الذاكرة.</p>'; $('memNote').value='';}
+  addLog('حُفظت ملاحظة في الذاكرة');
+ }catch(e){
+  if(!silent) $('memResult').innerHTML='<p>❌ تعذر الحفظ: '+escapeHtml(e.message)+'</p>';
+ }
+}
+async function memSearch(){
+ const q=$('memQuery').value.trim(); if(!q) return;
+ $('memResult').innerHTML='<p>جارٍ البحث في الذاكرة…</p>';
+ try{
+  const d=await memPost({action:'search', query:q, userUuid: zepId()||undefined});
+  const items=d.items||[];
+  $('memResult').innerHTML=items.length?items.map(i=>`<div class="result-box">${escapeHtml(i)}</div>`).join(''):'<p>لا نتائج في الذاكرة بعد.</p>';
+ }catch(e){ $('memResult').innerHTML='<p>❌ '+escapeHtml(e.message)+'</p>'; }
+}
 async function callServerAI(prompt){
- const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt})});
+ const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt, userUuid: zepId()||undefined})});
  let d=null; try{d=await r.json()}catch{}
  if(!r.ok||!d||!d.ok){
   const err=new Error((d&&d.error)||('HTTP '+r.status));
@@ -97,6 +146,7 @@ async function runTask(id){
  try{
   const d=await callServerAI(buildPrompt(x));
   x.result=d.text; x.status='مكتملة';
+  if(memoryReady) memAdd(`مهمة "${x.name}" → ${x.assistant}: ${d.text.slice(0,400)}`, true);
   addLog(`مكتملة "${x.name}" → ${x.assistant} | عبر ${d.model}`);
  }catch(e){
   x.result=''; x.status='فاشلة'; x.error=e.message;
@@ -130,11 +180,14 @@ $('btnSend').addEventListener('click', ()=>{
  else{document.querySelector('[data-tab="tasks"]').click(); runTask(task.id);}
 });
 $('btnCheckServer').addEventListener('click', checkServer);
+$('btnCheckMemory').addEventListener('click', checkMemory);
+$('btnMemSave').addEventListener('click', ()=>memAdd($('memNote').value));
+$('btnMemSearch').addEventListener('click', memSearch);
 $('searchTasks').addEventListener('input', renderTasks);
 $('filterStatus').addEventListener('change', renderTasks);
 $('btnAddAgent').addEventListener('click', ()=>{ if(!$('newAgentApprove').checked){alert('أولاً فعّل موافقتك على إضافة المساعد'); return} const n=$('newAgentName').value.trim(); if(!n) return; let a=agents(); a.push({id:'a_'+Date.now(),name:n,type:$('newAgentType').value,connected:false,desc:'أُضيف بموافقتك لكنه غير متصل — يحتاج إعدادًا خارجيًا.',capability:'custom'}); save(LS_AGENTS,a); addLog(`أُضيف مساعد جديد "${n}" (غير متصل)`); $('newAgentName').value=''; renderAgents(); });
 $('btnExport').addEventListener('click', ()=>{const blob=new Blob([JSON.stringify({tasks:tasks(),agents:agents(),logs:logs()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coordinator-export-v3.json';a.click();});
 $('btnClearLog').addEventListener('click', ()=>{if(confirm('مسح السجل؟')){save(LS_LOG,[]); renderLog()}});
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click', ()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active')); document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $('tab-'+b.dataset.tab).classList.add('active');}));
-seed(); renderAll(); checkServer();
+seed(); renderAll(); checkServer(); checkMemory();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

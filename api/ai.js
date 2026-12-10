@@ -1,8 +1,14 @@
-// POST /api/ai — بوابة الخادم الوحيدة نحو Gemini.
-// المفتاح يُقرأ من متغيرات بيئة Vercel (GEMINI_API_KEY) ولا يغادر الخادم أبدًا.
-// عند غياب المفتاح أو فشل الشبكة: خطأ صريح — لا نتائج تجريبية مزيفة.
+// POST /api/ai — بوابة الخادم الوحيدة نحو نماذج الذكاء الحقيقي.
+// المفاتيح تُقرأ من متغيرات بيئة Vercel ولا تغادر الخادم أبدًا.
+// سلسلة المزودين (الأول المتاح يجيب، وعند فشله يُجرَّب التالي تلقائيًا):
+//   1) Google Gemini   — GEMINI_API_KEY (اختياري: GEMINI_MODEL، الافتراضي gemini-2.5-flash)
+//   2) Groq            — GROQ_API_KEY (اختياري: GROQ_MODEL، الافتراضي openai/gpt-oss-120b) — مجاني بلا بطاقة
+//   3) OpenRouter      — OPENROUTER_API_KEY (اختياري: OPENROUTER_MODEL، الافتراضي openrouter/free) — نماذج :free مجانية
+// عند غياب كل المفاتيح أو فشل كل المزودين: خطأ صريح — لا نتائج تجريبية مزيفة.
+// الذاكرة (Zep): إن أُرسل userUuid وكانت الذاكرة مهيأة، تُسترجع سياق سابق قبل التنفيذ (best-effort).
 
 const MAX_PROMPT = 8000;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function send(res, code, obj) {
   res.statusCode = code;
@@ -11,18 +17,95 @@ function send(res, code, obj) {
   res.end(JSON.stringify(obj));
 }
 
+function safeModel(m, fallback) {
+  const v = String(m || fallback || '').trim();
+  return /^[a-z0-9.\-_/:]+$/i.test(v) ? v : fallback;
+}
+
+function providers(data) {
+  const list = [];
+  const gemKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
+  if (gemKey) list.push({ name: 'Google Gemini', type: 'gemini', key: gemKey, model: safeModel(data.model || process.env.GEMINI_MODEL, 'gemini-2.5-flash') });
+  const groqKey = process.env.GROQ_API_KEY || '';
+  if (groqKey) list.push({ name: 'Groq', type: 'openai', key: groqKey, base: 'https://api.groq.com/openai/v1', model: safeModel(process.env.GROQ_MODEL, 'openai/gpt-oss-120b') });
+  const orKey = process.env.OPENROUTER_API_KEY || '';
+  if (orKey) list.push({ name: 'OpenRouter', type: 'openai', key: orKey, base: 'https://openrouter.ai/api/v1', model: safeModel(process.env.OPENROUTER_MODEL, 'openrouter/free') });
+  return list;
+}
+
+async function callGemini(p, prompt) {
+  const url = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(p.model) + ':generateContent?key=' + encodeURIComponent(p.key);
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const r = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
+      }),
+      signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error('رفض المزوّد الطلب (HTTP ' + r.status + '). تحقق من المفتاح والنموذج.');
+    const d = await r.json().catch(() => null);
+    const text = d && d.candidates && d.candidates[0] && d.candidates[0].content
+      ? (d.candidates[0].content.parts || []).map((x) => x.text || '').join('')
+      : '';
+    if (!text.trim()) throw new Error('لم يرجع النموذج أي نص.');
+    return text.trim();
+  } finally { clearTimeout(t); }
+}
+
+async function callOpenAI(p, prompt) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const r = await fetch(p.base + '/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + p.key },
+      body: JSON.stringify({
+        model: p.model,
+        messages: [
+          { role: 'system', content: 'أنت مساعد ضمن نظام مدير التنسيق الذكي AI. أجب بالعربية باختصار ووضوح، وابدأ بالنتيجة المباشرة.' },
+          { role: 'user', content: prompt },
+        ],
+        temperature: 0.4,
+        max_tokens: 2048,
+      }),
+      signal: ctrl.signal,
+    });
+    if (!r.ok) throw new Error('رفض المزوّد الطلب (HTTP ' + r.status + '). تحقق من المفتاح والنموذج.');
+    const d = await r.json().catch(() => null);
+    const text = d && d.choices && d.choices[0] && d.choices[0].message ? String(d.choices[0].message.content || '') : '';
+    if (!text.trim()) throw new Error('لم يرجع النموذج أي نص.');
+    return text.trim();
+  } finally { clearTimeout(t); }
+}
+
+async function recallMemory(prompt, userUuid) {
+  const zepKey = process.env.ZEP_API_KEY || '';
+  if (!userUuid || !UUID_RE.test(userUuid) || !zepKey) return '';
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 4000);
+    const mr = await fetch('https://api.getzep.com/api/v4/graphs/' + encodeURIComponent(userUuid) + '/search/episodes', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Api-Key ' + zepKey },
+      body: JSON.stringify({ query: prompt.slice(0, 200), page_size: 3 }),
+      signal: ctrl.signal,
+    });
+    clearTimeout(t);
+    if (!mr.ok) return '';
+    const md = await mr.json().catch(() => null);
+    const items = (md && md.items ? md.items : []).map((e) => (e && e.content ? String(e.content) : '')).filter(Boolean).slice(0, 3);
+    return items.length ? '\n\nذاكرة سابقة عن هذا المستخدم:\n- ' + items.join('\n- ') : '';
+  } catch { return ''; }
+}
+
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     return send(res, 405, { ok: false, error: 'الطريقة غير مدعومة. استعمل POST.' });
-  }
-
-  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-  if (!key) {
-    return send(res, 503, {
-      ok: false,
-      code: 'AI_NOT_CONFIGURED',
-      error: 'الذكاء الحقيقي غير مهيأ: لم يُضبط GEMINI_API_KEY في متغيرات بيئة Vercel بعد.',
-    });
   }
 
   let body = '';
@@ -35,31 +118,27 @@ module.exports = async (req, res) => {
     if (!prompt) return send(res, 400, { ok: false, error: 'النص (prompt) مطلوب.' });
     if (prompt.length > MAX_PROMPT) return send(res, 400, { ok: false, error: 'النص طويل جدًا (الحد 8000 حرف).' });
 
-    const model = String(data.model || process.env.GEMINI_MODEL || 'gemini-2.5-flash');
-    const safeModel = /^[a-z0-9.\-_]+$/i.test(model) ? model : 'gemini-2.5-flash';
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent?key=${encodeURIComponent(key)}`;
-
-    try {
-      const r = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 2048 },
-        }),
+    const list = providers(data);
+    if (!list.length) {
+      return send(res, 503, {
+        ok: false,
+        code: 'AI_NOT_CONFIGURED',
+        error: 'الذكاء الحقيقي غير مهيأ: لم يُضبط أي مفتاح في متغيرات بيئة Vercel بعد (GEMINI_API_KEY أو GROQ_API_KEY أو OPENROUTER_API_KEY).',
       });
-      if (!r.ok) {
-        const t = await r.text().catch(() => '');
-        return send(res, 502, { ok: false, code: 'AI_UPSTREAM_ERROR', error: `رفض المزوّد الطلب (HTTP ${r.status}). تحقق من المفتاح والنموذج.`, detail: t.slice(0, 300) });
-      }
-      const d = await r.json().catch(() => null);
-      const text = d && d.candidates && d.candidates[0] && d.candidates[0].content
-        ? (d.candidates[0].content.parts || []).map((p) => p.text || '').join('')
-        : '';
-      if (!text.trim()) return send(res, 502, { ok: false, code: 'AI_EMPTY_RESPONSE', error: 'لم يرجع النموذج أي نص. أعد المحاولة.' });
-      return send(res, 200, { ok: true, text: text.trim(), model: safeModel });
-    } catch (e) {
-      return send(res, 502, { ok: false, code: 'AI_NETWORK_ERROR', error: 'تعذر الاتصال بخدمة الذكاء: ' + (e && e.message ? e.message : 'خطأ شبكة') });
     }
+
+    const memoryContext = await recallMemory(prompt, String(data.userUuid || ''));
+    const fullPrompt = prompt + memoryContext;
+
+    let lastErr = '';
+    for (const p of list) {
+      try {
+        const text = p.type === 'gemini' ? await callGemini(p, fullPrompt) : await callOpenAI(p, fullPrompt);
+        return send(res, 200, { ok: true, text, model: p.name + ' / ' + p.model, provider: p.name });
+      } catch (e) {
+        lastErr = p.name + ': ' + (e && e.message ? e.message : 'خطأ شبكة');
+      }
+    }
+    return send(res, 502, { ok: false, code: 'AI_UPSTREAM_ERROR', error: 'فشلت كل المزودين المتاحين (' + list.length + '). آخر خطأ: ' + lastErr });
   });
 };

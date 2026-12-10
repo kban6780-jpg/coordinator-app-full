@@ -12,33 +12,45 @@ index.html      الواجهة العربية RTL (التبويبات: الرئ�
 style.css       تصميم متجاوب مع Android
 app.js          منطق المنسّق في المتصفح: توزيع، حالات، موافقة الحسّاس، منع التكرار، إعادة ببديل، سجل
 api/status.js   GET  — هل الذكاء مهيأ على الخادم؟ (لا يكشف المفتاح)
-api/ai.js       POST — البوابة الوحيدة نحو Gemini؛ يقرأ GEMINI_API_KEY من البيئة
+api/ai.js       POST — البوابة الوحيدة نحو Gemini؛ يقرأ GEMINI_API_KEY من البيئة (يسترجع ذاكرة Zep قبل الإرسال)
+api/memory.js   POST — ذاكرة طويلة الأمد عبر Zep؛ يقرأ ZEP_API_KEY من البيئة (ensure/add/search)
 manifest.webmanifest / sw.js / icons/   PWA (الخدمة لا تخزّن /api)
 vercel.json     إعداد النشر والدوال
 ```
 
 ## الإعداد الوحيد المطلوب (مرة واحدة، من هاتفك)
 1. افتح لوحة Vercel ← مشروع التطبيق ← **Settings → Environment Variables**.
-2. أضف: `GEMINI_API_KEY` = مفتاحك من https://aistudio.google.com/app/apikey
-3. اختياري: `GEMINI_MODEL` (الافتراضي `gemini-2.5-flash`).
-4. **Deployments → ⋯ → Redeploy** ثم افتح التطبيق ← تبويب المساعدون ← **فحص الحالة** — يجب أن تظهر 🟢.
-5. لا ترسل المفتاح في المحادثة أبدًا، ولا تضعه في أي ملف مرفوع.
+2. أضف مفتاحًا واحدًا على الأقل (أفضل: اثنان، لأن التطبيق يجرّب التالي عند فشل الأول):
+   - `GEMINI_API_KEY` من https://aistudio.google.com/app/apikey (مجاني، بلا بطاقة) — اختياري `GEMINI_MODEL` (افتراضي `gemini-2.5-flash`)
+   - `GROQ_API_KEY` من https://console.groq.com (مجاني وبسخي بلا بطاقة) — اختياري `GROQ_MODEL` (افتراضي `openai/gpt-oss-120b`)
+   - `OPENROUTER_API_KEY` من https://openrouter.ai/keys (بوابة لنماذج مجانية `:free`) — اختياري `OPENROUTER_MODEL` (افتراضي `openrouter/free`)
+3. **Deployments → ⋯ → Redeploy** ثم افتح التطبيق ← تبويب المساعدون ← **فحص الحالة** — يجب أن تظهر مزودات 🟢.
+4. للذاكرة: أضف أيضًا `ZEP_API_KEY` = مفتاحك من getzep.com ثم أعد النشر واضغط «فحص الذاكرة».
+5. لا ترسل المفاتيح في المحادثة أبدًا، ولا تضعها في أي ملف مرفوع.
 
 ## الوكلاء/المساعدون المتصلون فعليًا في هذه النسخة
 | المساعد | الاتصال |
 |---|---|
-| بحث وتحقق | خادم التطبيق ← Gemini |
-| برمجة/تطبيقات | خادم التطبيق ← Gemini |
-| تحليل ملفات/صور/بيانات | خادم التطبيق ← Gemini (نص/بيانات مدخلة) |
-| أعمال/مشاريع/تكاليف | خادم التطبيق ← Gemini (تقديرات) |
-| تسويق | خادم التطبيق ← Gemini (مسودات) |
-| تحقق | خادم التطبيق ← Gemini |
+| بحث وتحقق | خادم التطبيق ← سلسلة المزودين: Gemini ثم Groq ثم OpenRouter |
+| برمجة/تطبيقات | خادم التطبيق ← سلسلة المزودين |
+| تحليل ملفات/صور/بيانات | خادم التطبيق ← سلسلة المزودين (نص/بيانات مدخلة) |
+| أعمال/مشاريع/تكاليف | خادم التطبيق ← سلسلة المزودين (تقديرات) |
+| تسويق | خادم التطبيق ← سلسلة المزودين (مسودات) |
+| تحقق | خادم التطبيق ← سلسلة المزودين |
 | تنفيذ ويب | **غير متصل** — يحتاج إذن نشر وصلاحيات خارجية، ولا ينشر تلقائيًا |
 
 ## عقد الـ API (داخلي — نفس الأصل فقط)
-- `GET /api/status` ← `{ ok, configured, provider, model, note }`
-- `POST /api/ai` جسم: `{ prompt, model? }` ← `{ ok:true, text, model }` أو خطأ `{ ok:false, code, error }`
+- `GET /api/status` ← `{ ok, configured, provider, model, providers:[{name, configured, model}], memory:{configured, provider, note}, note }`
+- `POST /api/ai` جسم: `{ prompt, model?, userUuid? }` ← `{ ok:true, text, model, provider }` — المزود الأعلى ترتيبًا المتاح يجيب، وعند فشله يُجرَّب التالي تلقائيًا. أو خطأ `{ ok:false, code, error }`
   - `503 AI_NOT_CONFIGURED` عند غياب المفتاح • `502 AI_UPSTREAM_ERROR/AI_NETWORK_ERROR/AI_EMPTY_RESPONSE` عند فشل المزوّد
+- `POST /api/memory` جسم: `{ action:'ensure'|'add'|'search', text?, query?, userUuid? }` ← `{ ok:true, userUuid, items? }` أو خطأ `{ ok:false, code, error }`
+  - `503 MEMORY_NOT_CONFIGURED` عند غياب مفتاح Zep • `502 MEMORY_AUTH_ERROR` عند رفض المفتاح • `502 MEMORY_UPSTREAM_ERROR/MEMORY_NETWORK_ERROR` عند فشل المزوّد
+- `GET /api/status` يشمل الآن أيضًا: `memory: { configured, provider:'Zep', note }`
+
+## الذاكرة (Zep)
+- كل نتيجة مهمة مكتملة تُحفظ تلقائيًا في Zep (بعد تأكيد الفحص)، وكل تنفيذ يسترجع سياقًا سابقًا قبل استدعاء Gemini.
+- يمكنك أيضًا حفظ ملاحظات يدوية واسترجاعها من بطاقة «🧠 الذاكرة (Zep)» في تبويب المساعدين.
+- معرّف مستخدم Zep (userUuid) يُحفظ في جهازك (localStorage) — ليس سرًا ولا يكشف شيئًا.
 
 ## النشر على Vercel (المشروع الحالي)
 ارفع مجلد هذه النسخة كمشروع/تحديث في Vercel (New Project ← Upload، أو استبدل ملفات المشروع القائم) ثم Deploy. الملفات الجذرية: `index.html`, `app.js`, `style.css`, `api/`, `vercel.json` إلخ — ارفعها **دون** مجلدات `.vercel` أو `node_modules`.
@@ -53,7 +65,7 @@ vercel.json     إعداد النشر والدوال
 
 ## الاختبارات المنفذة على هذه النسخة (محليًا قبل التسليم)
 - فحص صياغة JavaScript لكل الملفات (node --check).
-- اختبار وحدات لدوال الخادم: status بدون مفتاح ← configured:false؛ status مع مفتاح ← true؛ ai بدون مفتاح ← 503 AI_NOT_CONFIGURED؛ ai مع مفتاح وهمي ← 502 (رفض المزوّد) دون إرجاع نص مزيف؛ ai بدون prompt ← 400.
+- اختبار وحدات لدوال الخادم: status بدون مفتاح ← configured:false؛ status مع مفتاح ← true؛ ai بدون مفتاح ← 503 AI_NOT_CONFIGURED؛ ai مع مفتاح وهمي ← 502 (رفض المزوّد) دون إرجاع نص مزيف؛ ai بدون prompt ← 400؛ memory بدون مفتاح ← 503؛ memory مع مفتاح وهمي ← 502؛ memory بعدة actions خاطئة ← 400.
 - اختبار HTTP محلي بتشغيل الدوال كخادم: GET /api/status وPOST /api/ai يعملان.
 - فحص ثابت: الواجهة لا تحتوي أي حقل مفتاح (apiKeyInput غير موجود)، عربية RTL، viewport للهواتف.
-- **ما لم يُختبر:** استدعاء Gemini الحقيقي بمفتاح فعلي (يتطلب إعداد GEMINI_API_KEY في Vercel كما أعلاه)؛ الاختبار الحي يُجرى بعد النشر عبر زر «فحص الحالة» وتنفيذ مهمة الاختبار.
+- **ما لم يُختبر:** استدعاء أي مزود حقيقي بمفتاح فعلي (يتطلب إعداد المفاتيح في Vercel كما أعلاه)؛ الاختبار الحي يُجرى بعد النشر عبر زر «فحص الحالة» وتنفيذ مهمة الاختبار.
