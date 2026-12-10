@@ -1,4 +1,4 @@
-const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3', LS_ZEP='ai_coord_zep_graph_v3', LS_KEYS='ai_coord_api_keys_v3';
+const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3', LS_ZEP='ai_coord_zep_graph_v3', LS_KEYS='ai_coord_api_keys_v3', LS_WABI='ai_coord_wabi_history_v1';
 // مفاتيح API: تُحفظ محليًا في جهاز Karim فقط (localStorage) — لا تطلع للمستودع ولا يعرفها أحد سواه.
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
@@ -233,5 +233,80 @@ $('btnAddAgent').addEventListener('click', ()=>{ if(!$('newAgentApprove').checke
 $('btnExport').addEventListener('click', ()=>{const blob=new Blob([JSON.stringify({tasks:tasks(),agents:agents(),logs:logs()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coordinator-export-v3.json';a.click();});
 $('btnClearLog').addEventListener('click', ()=>{if(confirm('مسح السجل؟')){save(LS_LOG,[]); renderLog()}});
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click', ()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active')); document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $('tab-'+b.dataset.tab).classList.add('active');}));
-seed(); renderAll(); fillKeysUI(); checkServer(); checkMemory();
+// ---------- تواصل مع Wabi مباشرة (v3.4) ----------
+function wabiHistory(){return load(LS_WABI,[])}
+function setWabiHistory(h){save(LS_WABI,h.slice(-30))}
+function renderWabi(){
+ const el=$('wabiChat'); if(!el) return;
+ const h=wabiHistory();
+ el.innerHTML=h.length?h.map((m,i)=>`<div class="msg ${m.role}"><div class="who">${m.role==='user'?'🧑 أنت':'🟢 Wabi'}</div><div>${escapeHtml(m.content)}</div>${m.role==='assistant'?`<div class="acts"><button onclick="wabiToTask(${i})">📋 حوّل إلى مهمة</button><button onclick="wabiToMemory(${i})">💾 حفظ في الذاكرة</button></div>`:''}</div>`).join(''):'<p class="note">ابدأ المحادثة: اكتب رسالة أو اضغط أحد الأوامر السريعة أعلاه.</p>';
+ el.scrollTop=el.scrollHeight;
+}
+async function checkWabi(){
+ const el=$('wabiStatus'); if(!el) return;
+ el.textContent='جارٍ فحص قناة Wabi…';
+ try{
+  const r=await fetch('/api/wabi',{cache:'no-store'});
+  const d=await r.json();
+  const lk=getClientKeys();
+  const localReady=!!(lk.gemini||lk.groq||lk.openrouter);
+  if(d.ok&&(d.configured||localReady)){
+   el.textContent='الحالة: ✅ قناة Wabi مباشرة مهيأة ('+(d.configured?'خادم':'مفاتيح جهازك')+(d.configured&&localReady?' + جهازك':'')+') — تكلم مع Wabi الآن.';
+   el.className='note ok';
+  }else{
+   el.textContent='الحالة: القناة جاهزة لكن غير مهيأة — الصق مفتاحًا في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدون) ثم اضغط «حفظ المفاتيح» و«فحص قناة Wabi».';
+   el.className='note err';
+  }
+ }catch(e){
+  el.textContent='الحالة: تعذر فحص قناة Wabi — تأكد أنك تفتح النسخة المنشورة HTTPS.';
+  el.className='note err';
+ }
+}
+async function sendWabi(textOverride){
+ const inp=$('wabiInput');
+ const msg=(textOverride!==undefined?String(textOverride):inp.value).trim();
+ if(!msg){alert('اكتب رسالة أولاً');return}
+ if(inp) inp.value='';
+ let h=wabiHistory();
+ h.push({role:'user',content:msg}); setWabiHistory(h); renderWabi();
+ let el=$('wabiChat');
+ const busy=document.createElement('div'); busy.className='msg assistant'; busy.dataset.busy='1'; busy.innerHTML='<div class="who">🟢 Wabi</div><div>يحوّل…</div>'; el.appendChild(busy); el.scrollTop=el.scrollHeight;
+ const hist=h.slice(-9).map(m=>({role:m.role, content:m.content.slice(0,2000)}));
+ try{
+  const r=await fetch('/api/wabi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg, history:hist, userUuid:zepId()||undefined, clientKeys:getClientKeys()})});
+  let d=null; try{d=await r.json()}catch{}
+  if(!r.ok||!d||!d.ok){const e=new Error((d&&d.error)||('HTTP '+r.status)); e.code=(d&&d.code)||'HTTP_ERROR'; throw e}
+  busy.remove();
+  h.push({role:'assistant',content:d.text}); setWabiHistory(h); renderWabi();
+  addLog('تواصل مع Wabi ← عبر '+d.model);
+ }catch(e){
+  busy.remove();
+  const h2=wabiHistory();
+  h2.push({role:'assistant',content:'❌ تعذر الرد: '+e.message+(e.code==='AI_NOT_CONFIGURED'?' — الصق مفتاحًا في بطاقة المفاتيح (تبويب المساعدون).':'' )});
+  setWabiHistory(h2); renderWabi();
+ }
+}
+function wabiToTask(i){
+ const h=wabiHistory(); const m=h[i]; if(!m) return;
+ const name='من Wabi: '+m.content.slice(0,120).replace(/\n/g,' ');
+ const assistant=suggest('تنسيق عام');
+ const task={id:'t_'+Date.now(),name,type:'تنسيق عام',priority:'متوسطة',sensitive:false,approved:true,assistant,status:'انتظار',result:m.content,error:'',attempts:0,createdAt:Date.now()};
+ let t=tasks(); t.unshift(task); setTasks(t);
+ addLog('حُوّلت رسالة Wabi إلى مهمة تنسيق');
+ renderAll();
+ alert('أُنشئت مهمة في تبويب المهام من رد Wabi');
+ document.querySelector('[data-tab="tasks"]').click();
+}
+async function wabiToMemory(i){
+ const h=wabiHistory(); const m=h[i]; if(!m) return;
+ await memAdd('محادثة مع Wabi: '+m.content.slice(0,1000), false);
+}
+window.wabiToTask=wabiToTask; window.wabiToMemory=wabiToMemory;
+if($('btnWabiSend')) $('btnWabiSend').addEventListener('click', ()=>sendWabi());
+if($('btnWabiCheck')) $('btnWabiCheck').addEventListener('click', checkWabi);
+if($('btnWabiClear')) $('btnWabiClear').addEventListener('click', ()=>{ if(confirm('مسح محادثة Wabi في جهازك؟')){ setWabiHistory([]); renderWabi(); }});
+document.querySelectorAll('.skill').forEach(b=>b.addEventListener('click', ()=>sendWabi(b.dataset.skill||'')));
+if($('wabiInput')) $('wabiInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); sendWabi(); }});
+
+seed(); renderAll(); fillKeysUI(); checkServer(); checkMemory(); renderWabi(); checkWabi();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

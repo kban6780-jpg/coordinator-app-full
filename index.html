@@ -23,6 +23,7 @@
 
 <nav class="tabs" role="tablist">
   <button data-tab="home" class="active">🏠 الرئيسية</button>
+  <button data-tab="wabi">🟢 Wabi مباشرة</button>
   <button data-tab="tasks">📋 المهام</button>
   <button data-tab="agents">🤖 المساعدون</button>
   <button data-tab="log">🪵 السجل</button>
@@ -50,6 +51,38 @@
       <div><strong id="sFailed">0</strong><span>فاشلة</span></div>
     </div>
     <p class="note" id="homeNote">الذكاء الحقيقي يعمل بعد وضع مفتاح واحد في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدون) — بلا حاجة لـ Vercel. لا توجد نتائج تجريبية مزيفة — عند غياب المفتاح تُسجَّل المهمة فاشلة بسبب واضح.</p>
+  </div>
+</section>
+
+<section id="tab-wabi" class="panel">
+  <div class="card">
+    <h2>🟢 تواصل مع Wabi مباشرة</h2>
+    <p>كلّم Wabi هنا من داخل التطبيق نفسه: اسأله، اطلب تخطيطًا، وحوّل ردّه إلى مهمة تنسيق بضغطة. يعمل بنفس مفاتيحك الملصقة (تبويب المساعدون) وبنفس سلسلة النماذج — وذاكرة Zep تُسترجع قبل كل رد عند توفرها.</p>
+    <h3>مهارات هذه القناة</h3>
+    <ul class="steps">
+      <li>محادثة مباشرة مع Wabi: أي سؤال، دراسة، خطة، فكرة — جواب فوري بالعربية.</li>
+      <li>تحويل الرد إلى مهمة: أي سطر <code dir="ltr">مهمة:</code> في رد Wabi يظهر زر «📋 حوّل إلى مهمة» ينشئه في تبويب المهام.</li>
+      <li>حفظ في الذاكرة: احفظ النتيجة المهمة في Zep من زر «💾 حفظ» تحت أي رد.</li>
+      <li>أوامر سريعة: أزرار جاهزة أدناه — تضغط ويرسلها إلى Wabi فورًا.</li>
+    </ul>
+    <div class="row skills">
+      <button class="skill" data-skill="خطط لي مشروع تسويق بالعمولة من الصفر: الفكرة، الجمهور، قنوات مجانية، خطوات أول أسبوع.">💡 خطط مشروع</button>
+      <button class="skill" data-skill="لخّص لي آخر ما حفظته الذاكرة واقترح 3 مهام تالية منطقية.">🧠 لخّص الذاكرة</button>
+      <button class="skill" data-skill="دراسة سريعة: ما هو أفضل نموذج برمجة مجاني اليوم للهاتف؟ اذكر الاسم والنموذج وحدوده.">🔍 دراسة سريعة</button>
+      <button class="skill" data-skill="قيّم هذه الفكرة وقل لي أول خطوة عملية: ">⚡ قيّم فكرة</button>
+    </div>
+    <p id="wabiStatus" class="note">الحالة: لم تُفحص بعد.</p>
+    <div class="row">
+      <button id="btnWabiCheck" class="primary">🔎 فحص قناة Wabi</button>
+      <button id="btnWabiClear">🧹 مسح المحادثة</button>
+    </div>
+  </div>
+  <div class="card">
+    <h2>💬 محادثتك مع Wabi</h2>
+    <div id="wabiChat" class="wabi-chat"></div>
+    <label>رسالتك إلى Wabi<textarea id="wabiInput" rows="3" placeholder="مثال: ابنِ لي خطة تسويق لـ Cash2Play للأسبوع القادم..."></textarea></label>
+    <button id="btnWabiSend" class="primary">إرسال إلى Wabi 🟢</button>
+    <p class="note">المحادثة تُحفظ في جهازك فقط (حضور المحادثة). عند وجود مفتاح ملصق يستخدمه Wabi أولًا، وإلا يستعمل مفتاح الخادم.</p>
   </div>
 </section>
 
@@ -163,7 +196,7 @@
 </section>
 </main>
 
-<footer>مدير التنسيق الذكي AI — v3.3 • لا نشر ولا دفع دون موافقتك • المفاتيح في جهازك فقط أو على الخادم</footer>
+<footer>مدير التنسيق الذكي AI — v3.4 • قناة Wabi مباشرة • لا نشر ولا دفع دون موافقتك • المفاتيح في جهازك فقط أو على الخادم</footer>
 <script src="app.js"></script>
 </body>
 </html>
