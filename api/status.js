@@ -1,4 +1,5 @@
-// GET /api/status — فحص حالة إعداد الذكاء الحقيقي والذاكرة (لا يكشف أي مفتاح أبدًا)
+// GET /api/status — فحص حالة إعداد الذكاء الحقيقي والذاكرة على الخادم فقط (لا يكشف أي مفتاح أبدًا)
+// مفاتيح التطبيق المحلية تظهر في الواجهة بدمج حالة الخادم مع الحقول المحلية — هذا الـ endpoint لا يعرفها.
 module.exports = (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -31,10 +32,10 @@ module.exports = (req, res) => {
       provider: 'Zep',
       note: zepKey.length > 0
         ? 'الذاكرة مهيأة على الخادم عبر Zep. تُحفظ الملاحظات والنتائج وتُسترجع قبل كل تنفيذ.'
-        : 'الذاكرة غير مهيأة بعد: ضع ZEP_API_KEY في Vercel → Settings → Environment Variables ثم أعد النشر.',
+        : 'الذاكرة غير مهيأة على الخادم: الصق مفتاح Zep في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدين) أو اضبط ZEP_API_KEY في Vercel → Settings → Environment Variables ثم أعد النشر.',
     },
     note: ready.length > 0
-      ? 'الذكاء الحقيقي مهيأ على الخادم عبر: ' + ready.map((p) => p.name).join('، ') + ' — الترتيب: Gemini ثم Groq ثم OpenRouter، وعند فشل الأول يُجرَّب التالي تلقائيًا. المفاتيح في متغيرات البيئة ولا تظهر في المتصفح.'
-      : 'الذكاء غير مهيأ بعد: ضع GEMINI_API_KEY (أو GROQ_API_KEY / OPENROUTER_API_KEY) في Vercel → Settings → Environment Variables ثم أعد النشر. لن تُعاد نتائج تجريبية مزيفة.',
+      ? 'الذكاء الحقيقي مهيأ على الخادم عبر: ' + ready.map((p) => p.name).join('، ') + ' — الترتيب: Gemini ثم Groq ثم OpenRouter، وعند فشل الأول يُجرَّب التالي تلقائيًا. هذا الرد عن الخادم فقط؛ مفاتيح جهازك الملصقة داخل التطبيق تُدمج في الواجهة.'
+      : 'الذكاء غير مهيأ على الخادم بعد: الصق مفتاحًا في بطاقة «مفاتيح API داخل التطبيق» (الأسرع) أو اضبط GEMINI_API_KEY / GROQ_API_KEY / OPENROUTER_API_KEY في Vercel → Settings → Environment Variables ثم أعد النشر. لن تُعاد نتائج تجريبية مزيفة.',
   }));
 };

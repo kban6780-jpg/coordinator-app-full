@@ -1,8 +1,8 @@
-# مدير التنسيق الذكي AI — النسخة الثالثة (سيرفرية حقيقية)
+# مدير التنسيق الذكي AI — v3.3 (حقيقية + مفاتيح داخل التطبيق)
 
 ## الفرق الجوهري عن النسختين السابقتين
 - **لا يوجد وضع تجريبي ولا نتائج مزيفة.** كل تنفيذ يمر عبر خادم التطبيق إلى نموذج Gemini الحقيقي.
-- **لا يوجد حقل مفتاح في المتصفح إطلاقًا.** المفتاح يُضبط في متغيرات بيئة Vercel ويبقى على الخادم (server-only).
+- **المفاتيح داخل التطبيق (v3.3):** بطاقة «🔑 مفاتيح API داخل التطبيق» في تبويب المساعدين — يلصق Karim مفتاحه (Gemini / Groq / OpenRouter / Zep) ويعمل فورًا بلا Vercel. المفاتيح تُحفظ محليًا في جهازه فقط (localStorage) ولا تُرفع للمستودع أبدًا. خيار بديل: ضبطها في متغيرات بيئة Vercel على الخادم — وعند وجود مفتاح جهاز يُستخدم أولًا.
 - عند غياب المفتاح أو فشل المزوّد، تُسجَّل المهمة **فاشلة بسبب صريح** — لا نصوص نموذجية.
 - بيانات المهام/السجل تُحفظ محليًا في جهازك (localStorage) — التخزين السيرفرية الدائم يحتاج قاعدة بيانات لاحقًا.
 
@@ -11,22 +11,26 @@
 index.html      الواجهة العربية RTL (التبويبات: الرئيسية، المهام، المساعدون، السجل)
 style.css       تصميم متجاوب مع Android
 app.js          منطق المنسّق في المتصفح: توزيع، حالات، موافقة الحسّاس، منع التكرار، إعادة ببديل، سجل
-api/status.js   GET  — هل الذكاء مهيأ على الخادم؟ (لا يكشف المفتاح)
-api/ai.js       POST — البوابة الوحيدة نحو Gemini؛ يقرأ GEMINI_API_KEY من البيئة (يسترجع ذاكرة Zep قبل الإرسال)
-api/memory.js   POST — ذاكرة طويلة الأمد عبر Zep؛ يقرأ ZEP_API_KEY من البيئة (ensure/add/search)
+api/status.js   GET  — هل الذكاء مهيأ على الخادم؟ (لا يكشف المفتاح — مفاتيح الجهاز تُدمج في الواجهة)
+api/ai.js       POST — البوابة الوحيدة نحو النماذج؛ يقبل مفاتيح الخادم ومفاتيح العميل الملصقة داخل التطبيق (clientKeys) بلا تخزين (يسترجع ذاكرة Zep قبل الإرسال)
+api/memory.js   POST — ذاكرة طويلة الأمد عبر Zep؛ يقبل مفتاح العميل الملصق أو ZEP_API_KEY من البيئة (ensure/add/search)
 manifest.webmanifest / sw.js / icons/   PWA (الخدمة لا تخزّن /api)
 vercel.json     إعداد النشر والدوال
 ```
 
-## الإعداد الوحيد المطلوب (مرة واحدة، من هاتفك)
-1. افتح لوحة Vercel ← مشروع التطبيق ← **Settings → Environment Variables**.
-2. أضف مفتاحًا واحدًا على الأقل (أفضل: اثنان، لأن التطبيق يجرّب التالي عند فشل الأول):
-   - `GEMINI_API_KEY` من https://aistudio.google.com/app/apikey (مجاني، بلا بطاقة) — اختياري `GEMINI_MODEL` (افتراضي `gemini-2.5-flash`)
-   - `GROQ_API_KEY` من https://console.groq.com (مجاني وبسخي بلا بطاقة) — اختياري `GROQ_MODEL` (افتراضي `openai/gpt-oss-120b`)
-   - `OPENROUTER_API_KEY` من https://openrouter.ai/keys (بوابة لنماذج مجانية `:free`) — اختياري `OPENROUTER_MODEL` (افتراضي `openrouter/free`)
-3. **Deployments → ⋯ → Redeploy** ثم افتح التطبيق ← تبويب المساعدون ← **فحص الحالة** — يجب أن تظهر مزودات 🟢.
-4. للذاكرة: أضف أيضًا `ZEP_API_KEY` = مفتاحك من getzep.com ثم أعد النشر واضغط «فحص الذاكرة».
+## الإعداد المطلوب (من هاتفك) — الطريقة الأسرع: داخل التطبيق
+1. افتح التطبيق ← تبويب **المساعدون** ← بطاقة **«🔑 مفاتيح API داخل التطبيق»**.
+2. الصق مفتاحًا واحدًا على الأقل (أفضل: اثنان — عند فشل الأول يُجرَّب التالي تلقائيًا):
+   - Gemini: https://aistudio.google.com/app/apikey (مجاني، بلا بطاقة)
+   - Groq: https://console.groq.com (مجاني بلا بطاقة)
+   - OpenRouter: https://openrouter.ai/keys (نماذج `:free`)
+   - Zep (للذاكرة): https://getzep.com
+3. اضغط **«حفظ المفاتيح في جهازي»** ثم **«فحص الحالة»** — يجب أن تظهر المزودات 🟢 (جهازك). جرّب تنفيذ مهمة الاختبار.
+4. المفاتيح تبقى في جهازك فقط (localStorage) — لا تُرفع لـ GitHub/Vercel ولا تظهر لغيرك. زر «مسح كل المفاتيح» يزيلها فورًا.
 5. لا ترسل المفاتيح في المحادثة أبدًا، ولا تضعها في أي ملف مرفوع.
+
+### طريقة بديلة: المفاتيح على الخادم (اختياري)
+Vercel ← مشروع التطبيق ← **Settings → Environment Variables** ثم أضف: `GEMINI_API_KEY` / `GROQ_API_KEY` / `OPENROUTER_API_KEY` (+ اختياري `GEMINI_MODEL` / `GROQ_MODEL` / `OPENROUTER_MODEL`) و `ZEP_API_KEY` للذاكرة → **Deployments → Redeploy**. عند وجود مفتاح جهاز ملصق يُستخدم أولًا.
 
 ## الوكلاء/المساعدون المتصلون فعليًا في هذه النسخة
 | المساعد | الاتصال |
@@ -41,9 +45,9 @@ vercel.json     إعداد النشر والدوال
 
 ## عقد الـ API (داخلي — نفس الأصل فقط)
 - `GET /api/status` ← `{ ok, configured, provider, model, providers:[{name, configured, model}], memory:{configured, provider, note}, note }`
-- `POST /api/ai` جسم: `{ prompt, model?, userUuid? }` ← `{ ok:true, text, model, provider }` — المزود الأعلى ترتيبًا المتاح يجيب، وعند فشله يُجرَّب التالي تلقائيًا. أو خطأ `{ ok:false, code, error }`
+- `POST /api/ai` جسم: `{ prompt, model?, userUuid?, clientKeys?:{gemini?,groq?,openrouter?,zep?,geminiModel?,groqModel?,openrouterModel?} }` ← `{ ok:true, text, model, provider }` — المزود الأعلى ترتيبًا المتاح يجيب، وعند فشله يُجرَّب التالي تلقائيًا. أو خطأ `{ ok:false, code, error }`
   - `503 AI_NOT_CONFIGURED` عند غياب المفتاح • `502 AI_UPSTREAM_ERROR/AI_NETWORK_ERROR/AI_EMPTY_RESPONSE` عند فشل المزوّد
-- `POST /api/memory` جسم: `{ action:'ensure'|'add'|'search', text?, query?, userUuid? }` ← `{ ok:true, userUuid, items? }` أو خطأ `{ ok:false, code, error }`
+- `POST /api/memory` جسم: `{ action:'ensure'|'add'|'search', text?, query?, userUuid?, clientKeys?:{zep?} }` ← `{ ok:true, userUuid, items? }` أو خطأ `{ ok:false, code, error }`
   - `503 MEMORY_NOT_CONFIGURED` عند غياب مفتاح Zep • `502 MEMORY_AUTH_ERROR` عند رفض المفتاح • `502 MEMORY_UPSTREAM_ERROR/MEMORY_NETWORK_ERROR` عند فشل المزوّد
 - `GET /api/status` يشمل الآن أيضًا: `memory: { configured, provider:'Zep', note }`
 
@@ -59,7 +63,7 @@ vercel.json     إعداد النشر والدوال
 افتح رابط HTTPS في Chrome ← ⋮ ← **Add to Home screen**. يعمل كتطبيق مستقل بملء الشاشة.
 
 ## الأمان
-- مفاتيح API: متغيرات بيئة Vercel فقط. لا مفاتيح في الكود ولا المستودع العام ولا المتصفح.
+- مفاتيح API: داخل التطبيق وبجهاز المستخدم فقط (localStorage) — أو متغيرات بيئة Vercel. لا مفاتيح أبدًا في الكود ولا المستودع العام. مفاتيح العميل تُرسل عبر HTTPS لـ /api وتُستخدم فورًا ولا تُخزَّن ولا تُسجَّل على الخادم.
 - لا نشر ولا دفع ولا حذف دون موافقتك الصريحة (بوابة الموافقة للمهمات الحساسة في الواجهة).
 - مدة الدوال 60 ثانية كحد أقصى في `vercel.json` لاستيعاب ردود النماذج الطويلة.
 
@@ -67,5 +71,5 @@ vercel.json     إعداد النشر والدوال
 - فحص صياغة JavaScript لكل الملفات (node --check).
 - اختبار وحدات لدوال الخادم: status بدون مفتاح ← configured:false؛ status مع مفتاح ← true؛ ai بدون مفتاح ← 503 AI_NOT_CONFIGURED؛ ai مع مفتاح وهمي ← 502 (رفض المزوّد) دون إرجاع نص مزيف؛ ai بدون prompt ← 400؛ memory بدون مفتاح ← 503؛ memory مع مفتاح وهمي ← 502؛ memory بعدة actions خاطئة ← 400.
 - اختبار HTTP محلي بتشغيل الدوال كخادم: GET /api/status وPOST /api/ai يعملان.
-- فحص ثابت: الواجهة لا تحتوي أي حقل مفتاح (apiKeyInput غير موجود)، عربية RTL، viewport للهواتف.
-- **ما لم يُختبر:** استدعاء أي مزود حقيقي بمفتاح فعلي (يتطلب إعداد المفاتيح في Vercel كما أعلاه)؛ الاختبار الحي يُجرى بعد النشر عبر زر «فحص الحالة» وتنفيذ مهمة الاختبار.
+- فحص ثابت: بطاقة المفاتيح (keyGemini/keyGroq/keyOpenrouter/keyZep) موجودة وتعمل، عربية RTL، viewport للهواتف. فحص `clientKeys` في /api/ai و/api/memory: قبول مباشر، تنظيف (إزالة مسافات/حد 500)، ومفتاح الجهاز أولًا والخادم احتياط — دون إعادة المفتاح في أي رد.
+- **ما لم يُختبر:** استدعاء أي مزود حقيقي بمفتاح فعلي (يتطلب لصق مفتاح داخل التطبيق كما أعلاه)؛ الاختبار الحي يُجرى بعد النشر عبر «فحص الحالة» وتنفيذ مهمة الاختبار.

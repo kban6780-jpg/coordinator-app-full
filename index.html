@@ -49,7 +49,7 @@
       <div><strong id="sDone">0</strong><span>مكتملة</span></div>
       <div><strong id="sFailed">0</strong><span>فاشلة</span></div>
     </div>
-    <p class="note" id="homeNote">النسخة السيرفرية: الذكاء الحقيقي يعمل عبر الخادم بعد ضبط المفتاح في متغيرات بيئة النشر. لا توجد نتائج تجريبية مزيفة — عند غياب الإعداد تُسجَّل المهمة فاشلة بسبب واضح.</p>
+    <p class="note" id="homeNote">الذكاء الحقيقي يعمل بعد وضع مفتاح واحد في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدون) — بلا حاجة لـ Vercel. لا توجد نتائج تجريبية مزيفة — عند غياب المفتاح تُسجَّل المهمة فاشلة بسبب واضح.</p>
   </div>
 </section>
 
@@ -66,8 +66,43 @@
 
 <section id="tab-agents" class="panel">
   <div class="card">
+    <h2>🔑 مفاتيح API داخل التطبيق (نسخ/لصق)</h2>
+    <p>الصق مفتاحك هنا — يبقى <strong>في جهازك فقط</strong> (localStorage) ولا يظهر في المستودع ولا يعرفه أحد سواك. لا ترسله في المحادثة أبدًا. مفتاح واحد يكفي لتشغيل الذكاء؛ اثنان أفضل (عند فشل الأول يُجرَّب التالي تلقائيًا).</p>
+    <ol class="steps">
+      <li>Gemini: افتح <code dir="ltr">https://aistudio.google.com/app/apikey</code> ← أنشئ مفتاحًا مجانيًا ← انسخه والصقه هنا.</li>
+      <li>بديل مجاني: <code dir="ltr">https://console.groq.com</code> أو <code dir="ltr">https://openrouter.ai/keys</code>.</li>
+      <li>للذاكرة: <code dir="ltr">https://getzep.com</code> ثم الصق مفتاح Zep هنا.</li>
+    </ol>
+    <label>مفتاح Gemini (مجاني بلا بطاقة)
+      <input id="keyGemini" dir="ltr" type="password" autocomplete="off" placeholder="AIza…">
+    </label>
+    <label>مفتاح Groq (مجاني بلا بطاقة)
+      <input id="keyGroq" dir="ltr" type="password" autocomplete="off" placeholder="gsk_…">
+    </label>
+    <label>مفتاح OpenRouter (نماذج :free)
+      <input id="keyOpenrouter" dir="ltr" type="password" autocomplete="off" placeholder="sk-or-v1-…">
+    </label>
+    <label>مفتاح الذاكرة Zep
+      <input id="keyZep" dir="ltr" type="password" autocomplete="off" placeholder="z_…">
+    </label>
+    <label>النماذج (اختياري — اتركها فارغة للافتراضي)
+      <input id="modelGemini" dir="ltr" type="text" autocomplete="off" placeholder="مثال: gemini-2.5-flash">
+    </label>
+    <label>نموذج Groq (اختياري)
+      <input id="modelGroq" dir="ltr" type="text" autocomplete="off" placeholder="مثال: openai/gpt-oss-120b">
+    </label>
+    <label>نموذج OpenRouter (اختياري)
+      <input id="modelOpenrouter" dir="ltr" type="text" autocomplete="off" placeholder="مثال: openrouter/free">
+    </label>
+    <div class="row">
+      <button id="btnSaveKeys" class="primary">💾 حفظ المفاتيح في جهازي</button>
+      <button id="btnClearKeys" class="danger">🗑️ مسح كل المفاتيح</button>
+    </div>
+    <p id="keysStatus" class="note">لم يُحفظ أي مفتاح في جهازك بعد.</p>
+  </div>
+  <div class="card">
     <h2>🔐 حالة الخادم وإعداد الذكاء</h2>
-    <p>في هذه النسخة <strong>لا يوجد حقل مفتاح في المتصفح إطلاقًا</strong>. المفتاح يُضبط مرة واحدة في Vercel ويبقى على الخادم:</p>
+    <p>الطريقة الأسرع: الصق مفتاحًا في بطاقة <strong>«مفاتيح API داخل التطبيق»</strong> أعلاه — يعمل فورًا بلا Vercel. (اختياري) يمكنك أيضًا ضبط المفاتيح مرة واحدة على الخادم:</p>
     <ol class="steps">
       <li>افتح لوحة Vercel → مشروع هذا التطبيق → <b>Settings → Environment Variables</b>.</li>
       <li>أضف مفتاحًا واحدًا على الأقل (أحسن: اثنان):
@@ -76,7 +111,7 @@
         <code dir="ltr">OPENROUTER_API_KEY</code> من openrouter.ai/keys (نماذج مجانية).
       </li>
       <li>اختياري: <code dir="ltr">GEMINI_MODEL</code> / <code dir="ltr">GROQ_MODEL</code> / <code dir="ltr">OPENROUTER_MODEL</code> لتغيير النموذج.</li>
-      <li>أعد النشر (Deployments → ⋯ → Redeploy) ثم اضغط «فحص الحالة» هنا.</li>
+      <li>أعد النشر (Deployments → ⋯ → Redeploy) ثم اضغط «فحص الحالة» هنا. عند وجود مفتاح ملصق في جهازك يُستخدم أولًا.</li>
     </ol>
     <div class="row">
       <button id="btnCheckServer" class="primary">🔎 فحص الحالة</button>
@@ -87,11 +122,11 @@
   <div class="card">
   <div class="card">
     <h2>🧠 الذاكرة (Zep)</h2>
-    <p>ذاكرة طويلة الأمد: التطبيق يحفظ ملاحظاتك ونتائج المهام في Zep ويسترجعها قبل كل تنفيذ. المفتاح يُضبط في Vercel فقط (<code dir="ltr">ZEP_API_KEY</code>) ولا يظهر هنا أبدًا.</p>
+    <p>ذاكرة طويلة الأمد: التطبيق يحفظ ملاحظاتك ونتائج المهام في Zep ويسترجعها قبل كل تنفيذ. الصق مفتاح Zep في بطاقة «مفاتيح API داخل التطبيق» أعلاه (الأسرع) — أو اضبط <code dir="ltr">ZEP_API_KEY</code> في Vercel يبقى على الخادم.</p>
     <ol class="steps">
       <li>سجّل في Zep (getzep.com) وانسخ مفتاح API للمشروع.</li>
-      <li>أضف في Vercel → Environment Variables متغيرًا باسم <code dir="ltr">ZEP_API_KEY</code> وقيمته مفتاحك.</li>
-      <li>أعد النشر (Redeploy) ثم اضغط «فحص الذاكرة» — سيُنشأ مستخدم الذاكرة تلقائيًا على الخادم.</li>
+      <li>الصقه في بطاقة «مفاتيح API داخل التطبيق» أعلاه ← «حفظ المفاتيح» (أو أضف <code dir="ltr">ZEP_API_KEY</code> في Vercel ثم أعد النشر).</li>
+      <li>اضغط «فحص الذاكرة» — سيُنشأ مستخدم الذاكرة تلقائيًا عند الحاجة.</li>
     </ol>
     <div class="row">
       <button id="btnCheckMemory" class="primary">🔎 فحص الذاكرة</button>
@@ -129,7 +164,7 @@
 </section>
 </main>
 
-<footer>مدير التنسيق الذكي AI — نسخة سيرفرية • لا نشر ولا دفع دون موافقتك • المفتاح على الخادم فقط</footer>
+<footer>مدير التنسيق الذكي AI — v3.3 • لا نشر ولا دفع دون موافقتك • المفاتيح في جهازك فقط أو على الخادم</footer>
 <script src="app.js"></script>
 </body>
 </html>

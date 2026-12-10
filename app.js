@@ -1,8 +1,41 @@
-const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3', LS_ZEP='ai_coord_zep_graph_v3';
+const LS_TASKS='ai_coord_tasks_v3', LS_AGENTS='ai_coord_agents_v3', LS_LOG='ai_coord_log_v3', LS_ZEP='ai_coord_zep_graph_v3', LS_KEYS='ai_coord_api_keys_v3';
+// مفاتيح API: تُحفظ محليًا في جهاز Karim فقط (localStorage) — لا تطلع للمستودع ولا يعرفها أحد سواه.
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,'0');
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
 function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function loadKeys(){return load(LS_KEYS,{gemini:'',groq:'',openrouter:'',zep:'',geminiModel:'',groqModel:'',openrouterModel:''})}
+function getClientKeys(){
+ const k=loadKeys(); const out={};
+ ['gemini','groq','openrouter','zep','geminiModel','groqModel','openrouterModel'].forEach(f=>{const v=String(k[f]||'').trim(); if(v) out[f]=v});
+ return out;
+}
+function fillKeysUI(){
+ const k=loadKeys();
+ $('keyGemini').value=k.gemini||''; $('keyGroq').value=k.groq||''; $('keyOpenrouter').value=k.openrouter||''; $('keyZep').value=k.zep||'';
+ $('modelGemini').value=k.geminiModel||''; $('modelGroq').value=k.groqModel||''; $('modelOpenrouter').value=k.openrouterModel||'';
+ refreshKeysStatus();
+}
+function refreshKeysStatus(){
+ const k=getClientKeys(); const n=['gemini','groq','openrouter','zep'].filter(f=>k[f]).length;
+ $('keysStatus').textContent = n
+  ? `✅ ${n} مفتاح محفوظ في هذا الجهاز (آخر 4 أرقام: ${['gemini','groq','openrouter','zep'].filter(f=>k[f]).map(f=>'…'+k[f].slice(-4)).join('، ')}) — يبقى في جهازك فقط.`
+  : 'لم يُحفظ أي مفتاح في جهازك بعد.';
+ $('keysStatus').className='note'+(n?' ok':'');
+}
+$('btnSaveKeys').addEventListener('click', ()=>{
+ const k={gemini:$('keyGemini').value.trim(),groq:$('keyGroq').value.trim(),openrouter:$('keyOpenrouter').value.trim(),zep:$('keyZep').value.trim(),geminiModel:$('modelGemini').value.trim(),groqModel:$('modelGroq').value.trim(),openrouterModel:$('modelOpenrouter').value.trim()};
+ save(LS_KEYS,k); refreshKeysStatus();
+ $('keysStatus').textContent='✅ تم الحفظ في هذا الجهاز. اضغط «فحص الحالة» أو جرّب تنفيذ مهمة.';
+ $('keysStatus').className='note ok';
+ addLog('حُفظت مفاتيح API محليًا في الجهاز (4 خانات)');
+ checkServer(); checkMemory();
+});
+$('btnClearKeys').addEventListener('click', ()=>{
+ if(!confirm('مسح كل المفاتيح من هذا الجهاز؟')) return;
+ save(LS_KEYS,{gemini:'',groq:'',openrouter:'',zep:'',geminiModel:'',groqModel:'',openrouterModel:''});
+ fillKeysUI(); addLog('مُسحت المفاتيح من الجهاز'); checkServer(); checkMemory();
+});
 function now(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`}
 const DEFAULT_AGENTS=[
  {id:'search',name:'بحث وتحقق',type:'بحث وتحقق',connected:true,desc:'متصل عبر خادم التطبيق: يرسل المهمة إلى نموذج الذكاء على الخادم ويعيد نتيجة حقيقية. بلا مفتاح على الخادم يرجع فشلًا صريحًا.',capability:'بحث وتحقق'},
@@ -39,18 +72,29 @@ async function checkServer(){
  try{
   const r=await fetch('/api/status',{cache:'no-store'});
   const d=await r.json();
+  const lk=getClientKeys();
+  const localMap={'Google Gemini':!!lk.gemini,'Groq':!!lk.groq,'OpenRouter':!!lk.openrouter};
   const plist=$('providerList');
-  plist.innerHTML=(d.providers||[]).map(p=>`<div class="agent"><strong>${escapeHtml(p.name)}</strong> <span>${p.configured?'🟢':'🔴'}</span><p>النموذج: ${escapeHtml(p.model)}</p></div>`).join('');
-  if(d.configured){
-   $('connStatus').textContent=`🟢 الذكاء الحقيقي مفعّل على الخادم (${d.provider} / ${d.model})`;
-   $('serverStatus').textContent='الحالة: ✅ مهيأ — المفتاح على الخادم ولا يظهر في المتصفح إطلاقًا.';
+  plist.innerHTML=(d.providers||[]).map(p=>{
+   const local=!!localMap[p.name];
+   const dot=(p.configured||local)?'🟢':'🔴';
+   const src=(p.configured&&local)?' (خادم + جهازك)':(p.configured?' (خادم)':(local?' (جهازك)':''));
+   return `<div class="agent"><strong>${escapeHtml(p.name)}</strong> <span>${dot}</span><p>النموذج: ${escapeHtml(p.model)}${src}</p></div>`;
+  }).join('');
+  const localReady=Object.values(localMap).some(Boolean);
+  const anyReady=d.configured||localReady;
+  if(anyReady){
+   $('connStatus').textContent=`🟢 الذكاء مفعّل (${d.configured?d.provider+' على الخادم':'مفاتيح جهازك الملصقة'}${localReady&&d.configured?' + جهازك':''})`;
+   $('serverStatus').textContent=d.configured
+    ? 'الحالة: ✅ مهيأ بالخادم'+(localReady?' + مفاتيح ملصقة في جهازك (تُستخدم أولًا عند وجودها).':'')+' جرّب تنفيذ مهمة.'
+    : 'الحالة: ✅ مهيأ بمفاتيح جهازك الملصقة — انسخ مفتاحًا واحدًا على الأقل ثم جرّب تنفيذ مهمة.';
    $('serverStatus').className='note ok';
   }else{
-   $('connStatus').textContent='🟡 الخادم يعمل لكن الذكاء غير مهيأ بعد';
-   $('serverStatus').textContent='الحالة: الخادم يعمل، لكن لم يُضبط GEMINI_API_KEY في متغيرات بيئة Vercel بعد. اتبع خطوات الإعداد أعلاه ثم أعد النشر.';
+   $('connStatus').textContent='🟡 الذكاء غير مهيأ بعد — الصق مفتاحًا في بطاقة «مفاتيح API داخل التطبيق»';
+   $('serverStatus').textContent='الحالة: لم يُضبط أي مفتاح بعد. الصق مفتاحًا واحدًا على الأقل في بطاقة «مفاتيح API داخل التطبيق» أعلاه (الأسرع — بلا Vercel) ثم اضغط «حفظ المفاتيح».';
    $('serverStatus').className='note err';
   }
-  addLog('فحص حالة الخادم: '+(d.configured?'مهيأ':'غير مهيأ'));
+  addLog('فحص الحالة: '+(anyReady?'مهيأ':'غير مهيأ'));
  }catch(e){
   $('connStatus').textContent='🔴 تعذر الوصول إلى خادم التطبيق';
   $('serverStatus').textContent='الحالة: تعذر الاتصال بـ /api/status — تأكد أنك تفتح النسخة المنشورة (HTTPS) وليس ملفًا محليًا.';
@@ -61,7 +105,7 @@ function zepId(){return load(LS_ZEP,'')}
 function setZepId(v){save(LS_ZEP,v)}
 let memoryReady=false;
 async function memPost(body){
- const r=await fetch('/api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+ const r=await fetch('/api/memory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body, clientKeys:getClientKeys()})});
  let d=null; try{d=await r.json()}catch{}
  if(!r.ok||!d||!d.ok){const e=new Error((d&&d.error)||('HTTP '+r.status)); e.code=(d&&d.code)||'HTTP_ERROR'; throw e}
  if(d.userUuid) setZepId(d.userUuid);
@@ -77,7 +121,7 @@ async function checkMemory(){
  }catch(e){
   memoryReady=false;
   if(e.code==='MEMORY_NOT_CONFIGURED'){
-   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — ضع ZEP_API_KEY في متغيرات بيئة Vercel ثم أعد النشر (الخطوات أعلاه).';
+   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — الصق مفتاح Zep في بطاقة «مفاتيح API داخل التطبيق» أعلاه ثم اضغط «حفظ المفاتيح».';
   }else{
    $('memStatus').textContent='الحالة: تعذر فحص الذاكرة: '+e.message;
   }
@@ -105,7 +149,7 @@ async function memSearch(){
  }catch(e){ $('memResult').innerHTML='<p>❌ '+escapeHtml(e.message)+'</p>'; }
 }
 async function callServerAI(prompt){
- const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt, userUuid: zepId()||undefined})});
+ const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt, userUuid: zepId()||undefined, clientKeys:getClientKeys()})});
  let d=null; try{d=await r.json()}catch{}
  if(!r.ok||!d||!d.ok){
   const err=new Error((d&&d.error)||('HTTP '+r.status));
@@ -189,5 +233,5 @@ $('btnAddAgent').addEventListener('click', ()=>{ if(!$('newAgentApprove').checke
 $('btnExport').addEventListener('click', ()=>{const blob=new Blob([JSON.stringify({tasks:tasks(),agents:agents(),logs:logs()},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='coordinator-export-v3.json';a.click();});
 $('btnClearLog').addEventListener('click', ()=>{if(confirm('مسح السجل؟')){save(LS_LOG,[]); renderLog()}});
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click', ()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active')); document.querySelectorAll('.panel').forEach(x=>x.classList.remove('active')); b.classList.add('active'); $('tab-'+b.dataset.tab).classList.add('active');}));
-seed(); renderAll(); checkServer(); checkMemory();
+seed(); renderAll(); fillKeysUI(); checkServer(); checkMemory();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

@@ -1,5 +1,5 @@
 // POST /api/memory — ذاكرة طويلة الأمد عبر Zep.
-// المفتاح يُقرأ من متغيرات بيئة Vercel (ZEP_API_KEY) ولا يغادر الخادم أبدًا.
+// المفتاح: ZEP_API_KEY من البيئة، أو مفتاح العميل المُلصق داخل التطبيق (clientKeys.zep) — يُستخدم فورًا ولا يُخزَّن ولا يُسجَّل.
 // body: { action: 'ensure'|'add'|'search', text?, query?, userUuid? }
 //   ensure -> { ok:true, userUuid }           (ينشئ مستخدم ذاكرة عند الحاجة)
 //   add    -> { ok:true, userUuid }           (يحفظ نصًا في الذاكرة)
@@ -34,7 +34,7 @@ async function ensureGraph(key, userUuid) {
   const r = await zepPost('/users', {}, key);
   if (!r.ok) {
     const t = await r.text().catch(() => '');
-    if (r.status === 401) return { error: ['MEMORY_AUTH_ERROR', 'مفتاح ZEP مرفوض. تحقق من ZEP_API_KEY في متغيرات بيئة Vercel.'] };
+    if (r.status === 401) return { error: ['MEMORY_AUTH_ERROR', 'مفتاح ZEP مرفوض. تحقق من المفتاح الملصق في التطبيق أو من ZEP_API_KEY في Vercel.'] };
     return { error: ['MEMORY_UPSTREAM_ERROR', 'رفضت خدمة الذاكرة إنشاء المستخدم (HTTP ' + r.status + ').', t.slice(0, 300)] };
   }
   const d = await r.json().catch(() => null);
@@ -48,20 +48,21 @@ module.exports = async (req, res) => {
     return send(res, 405, { ok: false, error: 'الطريقة غير مدعومة. استعمل POST.' });
   }
 
-  const key = process.env.ZEP_API_KEY || '';
-  if (!key) {
-    return send(res, 503, {
-      ok: false,
-      code: 'MEMORY_NOT_CONFIGURED',
-      error: 'الذاكرة غير مهيأة: لم يُضبط ZEP_API_KEY في متغيرات بيئة Vercel بعد.',
-    });
-  }
-
   let body = '';
-  req.on('data', (c) => { body += c; if (body.length > 20000) req.destroy(); });
+  req.on('data', (c) => { body += c; if (body.length > 24000) req.destroy(); });
   req.on('end', async () => {
     let data;
     try { data = JSON.parse(body || '{}'); } catch { return send(res, 400, { ok: false, error: 'جسم الطلب ليس JSON صالحًا.' }); }
+
+    const client = (data && data.clientKeys && typeof data.clientKeys === 'object') ? data.clientKeys : {};
+    const key = String((client && client.zep) || process.env.ZEP_API_KEY || '').replace(/\s+/g, '').slice(0, 500);
+    if (!key) {
+      return send(res, 503, {
+        ok: false,
+        code: 'MEMORY_NOT_CONFIGURED',
+        error: 'الذاكرة غير مهيأة: الصق مفتاح Zep في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدين) أو اضبط ZEP_API_KEY في متغيرات بيئة Vercel.',
+      });
+    }
 
     const action = String(data.action || '');
     if (!['ensure', 'add', 'search'].includes(action)) {
@@ -95,7 +96,7 @@ module.exports = async (req, res) => {
         }, key);
         if (!r.ok) {
           const t = await r.text().catch(() => '');
-          if (r.status === 401) return send(res, 502, { ok: false, code: 'MEMORY_AUTH_ERROR', error: 'مفتاح ZEP مرفوض. تحقق من ZEP_API_KEY.' });
+          if (r.status === 401) return send(res, 502, { ok: false, code: 'MEMORY_AUTH_ERROR', error: 'مفتاح ZEP مرفوض. تحقق من المفتاح الملصق في التطبيق أو من ZEP_API_KEY في Vercel.' });
           return send(res, 502, { ok: false, code: 'MEMORY_UPSTREAM_ERROR', error: 'رفضت خدمة الذاكرة الحفظ (HTTP ' + r.status + ').', detail: t.slice(0, 300) });
         }
         return send(res, 200, { ok: true, userUuid: g.graphUuid });
@@ -107,7 +108,7 @@ module.exports = async (req, res) => {
       }, key);
       if (!r.ok) {
         const t = await r.text().catch(() => '');
-        if (r.status === 401) return send(res, 502, { ok: false, code: 'MEMORY_AUTH_ERROR', error: 'مفتاح ZEP مرفوض. تحقق من ZEP_API_KEY.' });
+        if (r.status === 401) return send(res, 502, { ok: false, code: 'MEMORY_AUTH_ERROR', error: 'مفتاح ZEP مرفوض. تحقق من المفتاح الملصق في التطبيق أو من ZEP_API_KEY في Vercel.' });
         return send(res, 502, { ok: false, code: 'MEMORY_UPSTREAM_ERROR', error: 'رفضت خدمة الذاكرة البحث (HTTP ' + r.status + ').', detail: t.slice(0, 300) });
       }
       const d = await r.json().catch(() => null);

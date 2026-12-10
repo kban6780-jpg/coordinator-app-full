@@ -1,5 +1,5 @@
 // POST /api/ai — بوابة الخادم الوحيدة نحو نماذج الذكاء الحقيقي.
-// المفاتيح تُقرأ من متغيرات بيئة Vercel ولا تغادر الخادم أبدًا.
+// المفاتيح: متغيرات بيئة Vercel أولًا، أو مفاتيح العميل المُلصقة داخل التطبيق (clientKeys) تُستخدم فورًا ولا تُخزَّن ولا تُسجَّل ولا تُعاد أبدًا.
 // سلسلة المزودين (الأول المتاح يجيب، وعند فشله يُجرَّب التالي تلقائيًا):
 //   1) Google Gemini   — GEMINI_API_KEY (اختياري: GEMINI_MODEL، الافتراضي gemini-2.5-flash)
 //   2) Groq            — GROQ_API_KEY (اختياري: GROQ_MODEL، الافتراضي openai/gpt-oss-120b) — مجاني بلا بطاقة
@@ -22,14 +22,19 @@ function safeModel(m, fallback) {
   return /^[a-z0-9.\-_/:]+$/i.test(v) ? v : fallback;
 }
 
+function cleanKey(v) {
+  return String(v || '').replace(/\s+/g, '').slice(0, 500);
+}
+
 function providers(data) {
   const list = [];
-  const gemKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '';
-  if (gemKey) list.push({ name: 'Google Gemini', type: 'gemini', key: gemKey, model: safeModel(data.model || process.env.GEMINI_MODEL, 'gemini-2.5-flash') });
-  const groqKey = process.env.GROQ_API_KEY || '';
-  if (groqKey) list.push({ name: 'Groq', type: 'openai', key: groqKey, base: 'https://api.groq.com/openai/v1', model: safeModel(process.env.GROQ_MODEL, 'openai/gpt-oss-120b') });
-  const orKey = process.env.OPENROUTER_API_KEY || '';
-  if (orKey) list.push({ name: 'OpenRouter', type: 'openai', key: orKey, base: 'https://openrouter.ai/api/v1', model: safeModel(process.env.OPENROUTER_MODEL, 'openrouter/free') });
+  const client = (data && data.clientKeys && typeof data.clientKeys === 'object') ? data.clientKeys : {};
+  const gemKey = cleanKey(client.gemini) || cleanKey(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+  if (gemKey) list.push({ name: 'Google Gemini', type: 'gemini', key: gemKey, model: safeModel(client.geminiModel || data.model || process.env.GEMINI_MODEL, 'gemini-2.5-flash') });
+  const groqKey = cleanKey(client.groq) || cleanKey(process.env.GROQ_API_KEY);
+  if (groqKey) list.push({ name: 'Groq', type: 'openai', key: groqKey, base: 'https://api.groq.com/openai/v1', model: safeModel(client.groqModel || process.env.GROQ_MODEL, 'openai/gpt-oss-120b') });
+  const orKey = cleanKey(client.openrouter) || cleanKey(process.env.OPENROUTER_API_KEY);
+  if (orKey) list.push({ name: 'OpenRouter', type: 'openai', key: orKey, base: 'https://openrouter.ai/api/v1', model: safeModel(client.openrouterModel || process.env.OPENROUTER_MODEL, 'openrouter/free') });
   return list;
 }
 
@@ -83,8 +88,7 @@ async function callOpenAI(p, prompt) {
   } finally { clearTimeout(t); }
 }
 
-async function recallMemory(prompt, userUuid) {
-  const zepKey = process.env.ZEP_API_KEY || '';
+async function recallMemory(prompt, userUuid, zepKey) {
   if (!userUuid || !UUID_RE.test(userUuid) || !zepKey) return '';
   try {
     const ctrl = new AbortController();
@@ -123,11 +127,12 @@ module.exports = async (req, res) => {
       return send(res, 503, {
         ok: false,
         code: 'AI_NOT_CONFIGURED',
-        error: 'الذكاء الحقيقي غير مهيأ: لم يُضبط أي مفتاح في متغيرات بيئة Vercel بعد (GEMINI_API_KEY أو GROQ_API_KEY أو OPENROUTER_API_KEY).',
+        error: 'الذكاء غير مهيأ بعد: الصق مفتاحًا واحدًا على الأقل في بطاقة «مفاتيح API داخل التطبيق» (من تبويب المساعدين) أو اضبطه في متغيرات بيئة Vercel.',
       });
     }
 
-    const memoryContext = await recallMemory(prompt, String(data.userUuid || ''));
+    const zepKey = cleanKey((data.clientKeys && data.clientKeys.zep) || process.env.ZEP_API_KEY) || '';
+    const memoryContext = await recallMemory(prompt, String(data.userUuid || ''), zepKey);
     const fullPrompt = prompt + memoryContext;
 
     let lastErr = '';
