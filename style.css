@@ -29,3 +29,6 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:14px;line-heigh
 .msg .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .msg .acts button{flex:1;min-width:120px;padding:8px;font-size:13px;width:auto}
 .skills .skill{flex:1;min-width:150px}
+
+#moreMenu{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;display:flex;gap:6px;z-index:20}
+#moreMenu.hidden{display:none}

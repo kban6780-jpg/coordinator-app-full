@@ -26,14 +26,17 @@
   <button data-tab="wabi">🟢 Wabi مباشرة</button>
   <button data-tab="tasks">📋 المهام</button>
   <button data-tab="agents">🤖 المساعدون</button>
-  <button data-tab="log">🪵 السجل</button>
+  <button id="btnMore" style="position:relative">⋯</button>
+  <div id="moreMenu" class="hidden" style="position:absolute;left:10px;margin-top:-8px">
+    <button data-tab="log" style="min-width:110px">🪵 السجل</button>
+  </div>
 </nav>
 
 <main>
 <section id="tab-home" class="panel active">
   <div class="card">
     <h2>الوكيل الرئيسي</h2>
-    <p>اكتب أمرك هنا، والمدير يقسمه ويوزعه على أنسب مساعد ويتابع النتيجة. المهام البسيطة ينفذها مباشرة.</p>
+    <p>اكتب أمرك — المدير يقسمه ويوزعه ويتابع.</p>
     <label>أمر جديد<textarea id="cmdInput" rows="3" placeholder="مثال: دراسة مشروع تسويق بالعمولة أو بناء تطبيق صغير..."></textarea></label>
     <div class="row">
       <label>النوع<select id="cmdType"><option>تنسيق عام</option><option>بحث</option><option>برمجة/تطبيقات</option><option>تحليل ملفات/صور/بيانات</option><option>أعمال/مشاريع/تكاليف</option><option>تنفيذ ويب</option><option>تسويق</option><option>تحقق</option><option>تنفيذ مباشر</option></select></label>
@@ -50,22 +53,15 @@
       <div><strong id="sDone">0</strong><span>مكتملة</span></div>
       <div><strong id="sFailed">0</strong><span>فاشلة</span></div>
     </div>
-    <p class="note" id="homeNote">الذكاء الحقيقي يعمل بعد وضع مفتاح واحد في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدون) — بلا حاجة لـ Vercel. لا توجد نتائج تجريبية مزيفة — عند غياب المفتاح تُسجَّل المهمة فاشلة بسبب واضح.</p>
+    <p class="note" id="homeNote">ضع مفتاحًا واحدًا في تبويب المساعدون ليعمل الذكاء. بلا مفتاح تُسجَّل المهمة فاشلة بسبب واضح.</p>
   </div>
 </section>
 
 <section id="tab-wabi" class="panel">
   <div class="card">
     <h2>🟢 تواصل مع Wabi مباشرة</h2>
-    <p>كلّم Wabi هنا من داخل التطبيق نفسه: اسأله، اطلب تخطيطًا، وحوّل ردّه إلى مهمة تنسيق بضغطة. يعمل بنفس مفاتيحك الملصقة (تبويب المساعدون) وبنفس سلسلة النماذج — وذاكرة Zep تُسترجع قبل كل رد عند توفرها.</p>
-    <h3>مهارات هذه القناة</h3>
-    <ul class="steps">
-      <li>محادثة مباشرة مع Wabi: أي سؤال، دراسة، خطة، فكرة — جواب فوري بالعربية.</li>
-      <li>تحويل الرد إلى مهمة: أي سطر <code dir="ltr">مهمة:</code> في رد Wabi يظهر زر «📋 حوّل إلى مهمة» ينشئه في تبويب المهام.</li>
-      <li>حفظ في الذاكرة: احفظ النتيجة المهمة في Zep من زر «💾 حفظ» تحت أي رد.</li>
-      <li>أوامر سريعة: أزرار جاهزة أدناه — تضغط ويرسلها إلى Wabi فورًا.</li>
-      <li>📩 توكن إلى Wabi: زر في كل مهمة (وآخر عام أدناه) يولّد توكن مهمة منسّق <code dir="ltr">WABI-TASK:v1:…</code> وينسخه مباشرة للحافظة — انسخه والصقه عند Wabi.</li>
-    </ul>
+    <p>كلّم Wabi من التطبيق: سؤال، خطة، أو حوّل أي رد يبدأ بـ <code dir="ltr">مهمة:</code> إلى مهمة بضغطة. نفس مفاتيحك وذاكرة Zep.</p>
+    <p class="note">📩 توكن إلى Wabi: زر في كل مهمة يولّد <code dir="ltr">WABI-TASK:v1:…</code> وينسخه للحافظة — انسخه والصقه عندي في المحادثة، وأنا نردّ عليك بتوكن <code dir="ltr">WABI-RESULT:v1:…</code> تستورده من البطاقة أدناه.</p>
     <div class="row skills">
       <button class="skill" data-skill="خطط لي مشروع تسويق بالعمولة من الصفر: الفكرة، الجمهور، قنوات مجانية، خطوات أول أسبوع.">💡 خطط مشروع</button>
       <button class="skill" data-skill="لخّص لي آخر ما حفظته الذاكرة واقترح 3 مهام تالية منطقية.">🧠 لخّص الذاكرة</button>
@@ -116,12 +112,7 @@
 <section id="tab-agents" class="panel">
   <div class="card">
     <h2>🔑 مفاتيح API داخل التطبيق (نسخ/لصق)</h2>
-    <p>الصق مفتاحك هنا — يبقى <strong>في جهازك فقط</strong> (localStorage) ولا يظهر في المستودع ولا يعرفه أحد سواك. لا ترسله في المحادثة أبدًا. مفتاح واحد يكفي لتشغيل الذكاء؛ اثنان أفضل (عند فشل الأول يُجرَّب التالي تلقائيًا).</p>
-    <ol class="steps">
-      <li>Gemini: افتح <code dir="ltr">https://aistudio.google.com/app/apikey</code> ← أنشئ مفتاحًا مجانيًا ← انسخه والصقه هنا.</li>
-      <li>بديل مجاني: <code dir="ltr">https://console.groq.com</code> أو <code dir="ltr">https://openrouter.ai/keys</code>.</li>
-      <li>للذاكرة: <code dir="ltr">https://getzep.com</code> ثم الصق مفتاح Zep هنا.</li>
-    </ol>
+    <p>المفاتيح تبقى في جهازك فقط ولا تُنشر أبدًا. مفتاح واحد يكفي؛ اثنان أفضل. هاتها من: <code dir="ltr">aistudio.google.com/app/apikey</code> أو <code dir="ltr">console.groq.com</code> · الذاكرة من <code dir="ltr">getzep.com</code></p>
     <label>مفتاح Gemini (مجاني بلا بطاقة)
       <input id="keyGemini" dir="ltr" type="password" autocomplete="off" placeholder="AIza…">
     </label>

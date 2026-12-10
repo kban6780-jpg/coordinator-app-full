@@ -51,14 +51,31 @@ function tasks(){return load(LS_TASKS,[])}
 function setTasks(t){save(LS_TASKS,t)}
 function logs(){return load(LS_LOG,[])}
 function addLog(msg){let l=logs(); l.unshift({time:now(),msg}); save(LS_LOG,l.slice(0,300)); renderLog()}
-function suggest(type){
- if(type.includes('برمجة')) return 'برمجة/تطبيقات';
- if(type.includes('بحث')) return 'بحث وتحقق';
- if(type.includes('تحليل')) return 'تحليل ملفات/صور/بيانات';
- if(type.includes('أعمال')) return 'أعمال/مشاريع/تكاليف';
- if(type.includes('تسويق')) return 'تسويق';
- if(type.includes('تحقق')) return 'تحقق';
- if(type.includes('تنفيذ ويب')) return 'تنفيذ ويب';
+// مُكيَّف من TextNormalizer.kt في مستودع mudir-agent: تطبيع النص العربي والدارج
+// لتوحيد صور الكلمة + مطابقة كلمات مفتاحية — هنا لاختيار المساعد الأنسب من عنوان المهمة.
+function normalizeArabic(s){
+ let t=String(s||'').trim().toLowerCase();
+ t=t.replace(/[ً-ْٰـ]/g,'');
+ t=t.replace(/[\u0640]+/g,'');
+ t=t.replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+ t=t.replace(/[؟!\u200f\u200e\u202a-\u202e]/g,'').replace(/\s+/g,' ');
+ return t;
+}
+function containsAnyArabic(text,arr){ const n=normalizeArabic(text); return arr.some(k=>n.includes(normalizeArabic(k))); }
+function matchAssistant(title){
+ const t=normalizeArabic(title);
+ if(containsAnyArabic(t,['تحقق','راجع','مراجعه','صحيح','غلط','تاكد','تأكد','ادقق','دقق'])) return 'تحقق';
+ if(containsAnyArabic(t,['تسويق','اعلان','نشر','منشور','فيسبوك','يوتيوب','تيك توك','انستا','ريلز','facebook','youtube','tiktok'])) return 'تسويق';
+ if(containsAnyArabic(t,['مشروع','تكلفه','ميزانيه','ربح','خساره','دخل','سعر','تسعير','دفع','اشتري','بيع'])) return 'أعمال/مشاريع/تكاليف';
+ if(containsAnyArabic(t,['برمجه','برمج','تطبيق','كود','بني','ابني','موقع','site','app','code','خطا','اصحح'])) return 'برمجة/تطبيقات';
+ if(containsAnyArabic(t,['ابحث','بحث','لخص','ملخص','قارن','مقارنه','خبر','الانترنت','ايش','وش','من هو','ما هو','فسر'])) return 'بحث وتحقق';
+ if(containsAnyArabic(t,['ملف','صوره','صوره','صورة','بيانات','جدول','اكسل','excel','pdf','وثيقه'])) return 'تحليل ملفات/صور/بيانات';
+ if(containsAnyArabic(t,['نفذ','ابعت','راسل','اتصل','حجز'])) return 'تنفيذ ويب';
+ return '';
+}
+function suggest(type,title){
+ if(type){ if(type.includes('برمجة')) return 'برمجة/تطبيقات'; if(type.includes('بحث')) return 'بحث وتحقق'; if(type.includes('تحليل')) return 'تحليل ملفات/صور/بيانات'; if(type.includes('أعمال')) return 'أعمال/مشاريع/تكاليف'; if(type.includes('تسويق')) return 'تسويق'; if(type.includes('تحقق')) return 'تحقق'; if(type.includes('تنفيذ ويب')) return 'تنفيذ ويب'; }
+ if(title){ const m=matchAssistant(title); if(m) return m; }
  return 'بحث وتحقق';
 }
 function seed(){
@@ -215,7 +232,7 @@ $('btnSend').addEventListener('click', ()=>{
  const type=$('cmdType').value, pri=$('cmdPriority').value, sens=$('cmdSensitive').checked;
  const dup=tasks().find(x=>x.name.trim()===name&&(x.status==='انتظار'||x.status==='قيد التنفيذ'));
  if(dup){alert('هذه المهمة موجودة أصلًا (منع التكرار): '+dup.name); return}
- const assistant=suggest(type);
+ const assistant=suggest(type,cmd);
  const task={id:'t_'+Date.now(),name,type,priority:pri,sensitive:sens,approved:!sens,assistant,status:'انتظار',result:'',error:'',attempts:0,createdAt:Date.now()};
  let t=tasks(); t.unshift(task); setTasks(t);
  addLog(`مهمة جديدة "${name}" → ${assistant} | أولوية ${pri} | حساس: ${sens?'نعم (بانتظار الموافقة)':'لا'}`);
@@ -373,7 +390,7 @@ async function makeGeneralToken(){
   const type=($('cmdType')&&$('cmdType').value)||'تنسيق عام';
   const priority=($('cmdPriority')&&$('cmdPriority').value)||'متوسطة';
   const sensitive=!!($('cmdSensitive')&&$('cmdSensitive').checked);
-  const obj={v:1,kind:'task',id:'',title,type,priority,sensitive,assistant:suggest(type),createdAt:new Date().toISOString(),source:'coordinator-app-full v3.5'};
+  const obj={v:1,kind:'task',id:'',title,type,priority,sensitive,assistant:suggest(type,title),createdAt:new Date().toISOString(),source:'coordinator-app-full v3.5'};
   const token=makeWabiToken('WABI-TASK',obj);
   const copied=await copyTextToClipboard(token);
   showToken(token,null,copied);
@@ -419,6 +436,15 @@ if($('btnMakeToken')) $('btnMakeToken').addEventListener('click', makeGeneralTok
 if($('btnCopyToken')) $('btnCopyToken').addEventListener('click', async ()=>{ const v=$('tokenOut')?$('tokenOut').value.trim():''; if(!v){alert('لا يوجد توكن بعد'); return} const ok=await copyTextToClipboard(v); showToken(v, ok?'✅ نُسخ التوكن إلى الحافظة.':'انسخ التوكن يدويًا من الخانة.', ok); });
 if($('btnShareToken')) $('btnShareToken').addEventListener('click', shareToken);
 if($('btnImportResult')) $('btnImportResult').addEventListener('click', importWabiResult);
+
+// قائمة «⋯»: السجل مخفي من التنقّل الرئيسي لتبسيط الواجهة (البيانات باقية كاملة)
+(function(){
+ const more=$('btnMore'), menu=$('moreMenu');
+ if(!more||!menu) return;
+ more.addEventListener('click',(e)=>{ e.stopPropagation(); menu.classList.toggle('hidden'); });
+ document.addEventListener('click',(e)=>{ if(!menu.contains(e.target)&&e.target!==more) menu.classList.add('hidden'); });
+ menu.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>menu.classList.add('hidden')));
+})();
 
 seed(); renderAll(); fillKeysUI(); checkServer(); checkMemory(); renderWabi(); checkWabi();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
