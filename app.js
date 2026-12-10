@@ -107,8 +107,8 @@ async function checkServer(){
     : 'الحالة: ✅ مهيأ بمفاتيح جهازك الملصقة — انسخ مفتاحًا واحدًا على الأقل ثم جرّب تنفيذ مهمة.';
    $('serverStatus').className='note ok';
   }else{
-   $('connStatus').textContent='🟡 الذكاء غير مهيأ بعد — الصق مفتاحًا في بطاقة «مفاتيح API داخل التطبيق»';
-   $('serverStatus').textContent='الحالة: لم يُضبط أي مفتاح بعد. الصق مفتاحًا واحدًا على الأقل في بطاقة «مفاتيح API داخل التطبيق» أعلاه (الأسرع — بلا Vercel) ثم اضغط «حفظ المفاتيح».';
+   $('connStatus').textContent='🟡 الذكاء غير مهيأ بعد — الصق مفتاحًا في في الإعداد';
+   $('serverStatus').textContent='الحالة: لم يُضبط أي مفتاح بعد. الصق مفتاحًا واحدًا على الأقل في في الإعداد أعلاه (الأسرع — بلا Vercel) ثم اضغط «حفظ المفاتيح».';
    $('serverStatus').className='note err';
   }
   addLog('فحص الحالة: '+(anyReady?'مهيأ':'غير مهيأ'));
@@ -138,7 +138,7 @@ async function checkMemory(){
  }catch(e){
   memoryReady=false;
   if(e.code==='MEMORY_NOT_CONFIGURED'){
-   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — الصق مفتاح Zep في بطاقة «مفاتيح API داخل التطبيق» أعلاه ثم اضغط «حفظ المفاتيح».';
+   $('memStatus').textContent='الحالة: الذاكرة غير مهيأة بعد — الصق مفتاح Zep في في الإعداد أعلاه ثم اضغط «حفظ المفاتيح».';
   }else{
    $('memStatus').textContent='الحالة: تعذر فحص الذاكرة: '+e.message;
   }
@@ -271,7 +271,7 @@ async function checkWabi(){
    el.textContent='الحالة: ✅ قناة Wabi مباشرة مهيأة ('+(d.configured?'خادم':'مفاتيح جهازك')+(d.configured&&localReady?' + جهازك':'')+') — تكلم مع Wabi الآن.';
    el.className='note ok';
   }else{
-   el.textContent='الحالة: القناة جاهزة لكن غير مهيأة — الصق مفتاحًا في بطاقة «مفاتيح API داخل التطبيق» (تبويب المساعدون) ثم اضغط «حفظ المفاتيح» و«فحص قناة Wabi».';
+   el.textContent='الحالة: القناة جاهزة لكن غير مهيأة — الصق مفتاحًا في في الإعداد (الإعداد) ثم اضغط «حفظ المفاتيح» و«فحص قناة Wabi».';
    el.className='note err';
   }
  }catch(e){
@@ -299,7 +299,7 @@ async function sendWabi(textOverride){
  }catch(e){
   busy.remove();
   const h2=wabiHistory();
-  h2.push({role:'assistant',content:'❌ تعذر الرد: '+e.message+(e.code==='AI_NOT_CONFIGURED'?' — الصق مفتاحًا في بطاقة المفاتيح (تبويب المساعدون).':'' )});
+  h2.push({role:'assistant',content:'❌ تعذر الرد: '+e.message+(e.code==='AI_NOT_CONFIGURED'?' — الصق مفتاحًا في بطاقة المفاتيح (الإعداد).':'' )});
   setWabiHistory(h2); renderWabi();
  }
 }

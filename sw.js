@@ -1,5 +1,5 @@
-// Service worker v4.0 — يخزّن ملفات الواجهة فقط، ولا يخزّن استدعاءات /api أبدًا.
-const CACHE = 'coordinator-v4.0-cache';
+// Service worker v4.1 — يخزّن ملفات الواجهة فقط، ولا يخزّن استدعاءات /api أبدًا.
+const CACHE = 'coordinator-v4.1-cache';
 const ASSETS = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
