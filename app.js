@@ -170,7 +170,7 @@ function badgeCls(s){return s==='انتظار'?'badge-waiting':s==='قيد ال�
 function renderTasks(){
  let q=($('searchTasks').value||'').trim(); let f=$('filterStatus').value;
  let t=tasks().filter(x=>(!f||x.status===f)&&(!q||x.name.includes(q)));
- $('taskList').innerHTML=t.length?t.map(x=>`<div class="task"><strong>${escapeHtml(x.name)}</strong><div class="meta"><span class="${badgeCls(x.status)}">${x.status}</span><span>${x.type}</span><span>${x.priority}</span><span>🤖 ${x.assistant}</span><span>حساس: ${x.sensitive?'نعم':'لا'} • موافق: ${x.approved?'نعم':'لا'}</span><span>محاولات: ${x.attempts||0}</span></div>${x.result?`<p>✅ النتيجة:</p><div class="result-box">${escapeHtml(x.result)}</div>`:''}${x.error?`<p>❌ ${escapeHtml(x.error)}</p>`:''}<div class="actions">${x.sensitive&&!x.approved?`<button onclick="approveTask('${x.id}')">✅ موافقة</button>`:''}${x.status==='انتظار'?`<button onclick="runTask('${x.id}')">▶️ تنفيذ</button>`:''}${x.status==='فاشلة'?`<button onclick="retryTask('${x.id}')">🔁 بديل</button>`:''}<button onclick="delTask('${x.id}')">🗑️ حذف</button></div></div>`).join(''):'<p>لا توجد مهام مطابقة</p>';
+ $('taskList').innerHTML=t.length?t.map(x=>`<div class="task"><strong>${escapeHtml(x.name)}</strong><div class="meta"><span class="${badgeCls(x.status)}">${x.status}</span><span>${x.type}</span><span>${x.priority}</span><span>🤖 ${x.assistant}</span><span>حساس: ${x.sensitive?'نعم':'لا'} • موافق: ${x.approved?'نعم':'لا'}</span><span>محاولات: ${x.attempts||0}</span></div>${x.result?`<p>✅ النتيجة:</p><div class="result-box">${escapeHtml(x.result)}</div>`:''}${x.error?`<p>❌ ${escapeHtml(x.error)}</p>`:''}<div class="actions">${x.sensitive&&!x.approved?`<button onclick="approveTask('${x.id}')">✅ موافقة</button>`:''}${x.status==='انتظار'?`<button onclick="runTask('${x.id}')">▶️ تنفيذ</button>`:''}${x.status==='فاشلة'?`<button onclick="retryTask('${x.id}')">🔁 بديل</button>`:''}<button onclick="taskToWabi('${x.id}')">📩 توكن إلى Wabi</button><button onclick="delTask('${x.id}')">🗑️ حذف</button></div></div>`).join(''):'<p>لا توجد مهام مطابقة</p>';
 }
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function renderAgents(){
@@ -307,6 +307,118 @@ if($('btnWabiCheck')) $('btnWabiCheck').addEventListener('click', checkWabi);
 if($('btnWabiClear')) $('btnWabiClear').addEventListener('click', ()=>{ if(confirm('مسح محادثة Wabi في جهازك؟')){ setWabiHistory([]); renderWabi(); }});
 document.querySelectorAll('.skill').forEach(b=>b.addEventListener('click', ()=>sendWabi(b.dataset.skill||'')));
 if($('wabiInput')) $('wabiInput').addEventListener('keydown', (e)=>{ if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){ e.preventDefault(); sendWabi(); }});
+
+// ---------- 📩 توكن إلى Wabi (v3.5) ----------
+// التوكن نص منسّق قابل للنسخ، ليس مفتاح API ولا سرًا.
+// الصيغة: WABI-TASK:v1:<base64url JSON>.<checksum8>  |  WABI-RESULT:v1:<base64url JSON>.<checksum8>
+function tokenChecksum(str){
+  let h=0x811c9dc5;
+  for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; }
+  return h.toString(16).padStart(8,'0');
+}
+function b64urlEncode(str){
+  const bytes=new TextEncoder().encode(str);
+  let bin=''; bytes.forEach(b=>{ bin+=String.fromCharCode(b); });
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlDecode(b64){
+  const bin=atob(b64.replace(/-/g,'+').replace(/_/g,'/'));
+  const bytes=Uint8Array.from(bin,c=>c.charCodeAt(0));
+  return new TextDecoder().decode(bytes);
+}
+function makeWabiToken(prefix,obj){
+  const payload=b64urlEncode(JSON.stringify(obj));
+  return prefix+':v1:'+payload+'.'+tokenChecksum(payload);
+}
+function parseWabiToken(text,expectedPrefix){
+  const t=String(text||'').trim();
+  const m=t.match(/^(WABI-(?:TASK|RESULT)):v1:([A-Za-z0-9_-]+)\.([0-9a-f]{8})$/);
+  if(!m) throw new Error('صيغة التوكن غير صالحة — يجب أن تبدأ بـ '+expectedPrefix+':v1:');
+  if(m[1]!==expectedPrefix) throw new Error('نوع التوكن لا يطابق المطلوب ('+expectedPrefix+').');
+  if(tokenChecksum(m[2])!==m[3]) throw new Error('التحقق (checksum) فشل — التوكن تالف أو ناقص.');
+  let obj;
+  try{ obj=JSON.parse(b64urlDecode(m[2])); }catch{ throw new Error('بيانات التوكن ليست JSON صالحة.'); }
+  if(!obj||obj.v!==1) throw new Error('إصدار التوكن غير مدعوم.');
+  return obj;
+}
+async function copyTextToClipboard(text){
+  try{
+    if(navigator.clipboard&&navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); return true; }
+    throw new Error('no clipboard api');
+  }catch{
+    const ta=document.createElement('textarea');
+    ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.focus(); ta.select();
+    let ok=false; try{ ok=document.execCommand('copy'); }catch{}
+    ta.remove(); return ok;
+  }
+}
+function showToken(token,statusMsg,copied){
+  const out=$('tokenOut'); if(out) out.value=token;
+  const st=$('tokenStatus');
+  if(st){ st.textContent=statusMsg||('✅ وُلّد التوكن '+(copied?'ونُسخ إلى الحافظة':'— انسخه يدويًا من الخانة أدناه')+'. الصقه عند Wabi.'); st.className='note ok'; }
+}
+async function taskToWabi(id){
+  let t=tasks(); const x=t.find(v=>v.id===id); if(!x) return;
+  const obj={v:1,kind:'task',id:x.id,title:x.name,type:x.type,priority:x.priority,sensitive:!!x.sensitive,assistant:x.assistant,createdAt:new Date().toISOString(),source:'coordinator-app-full v3.5'};
+  const token=makeWabiToken('WABI-TASK',obj);
+  const copied=await copyTextToClipboard(token);
+  showToken(token,null,copied);
+  addLog('وُلّد توكن مهمة إلى Wabi: "'+x.name+'"'+(copied?' (نُسخ للحافظة)':''));
+  document.querySelector('[data-tab="wabi"]').click();
+  if(copied) alert('نُسخ التوكن إلى الحافظة — الصقه عند Wabi في المحادثة');
+}
+async function makeGeneralToken(){
+  const title=($('cmdInput')&&$('cmdInput').value.trim())||($('wabiInput')&&$('wabiInput').value.trim())||'مهمة من التطبيق';
+  const type=($('cmdType')&&$('cmdType').value)||'تنسيق عام';
+  const priority=($('cmdPriority')&&$('cmdPriority').value)||'متوسطة';
+  const sensitive=!!($('cmdSensitive')&&$('cmdSensitive').checked);
+  const obj={v:1,kind:'task',id:'',title,type,priority,sensitive,assistant:suggest(type),createdAt:new Date().toISOString(),source:'coordinator-app-full v3.5'};
+  const token=makeWabiToken('WABI-TASK',obj);
+  const copied=await copyTextToClipboard(token);
+  showToken(token,null,copied);
+  addLog('وُلّد توكن عام إلى Wabi: "'+title+'"'+(copied?' (نُسخ للحافظة)':''));
+  if(copied) alert('نُسخ التوكن إلى الحافظة — الصقه عند Wabi في المحادثة');
+}
+async function shareToken(){
+  const token=($('tokenOut')&&$('tokenOut').value.trim())||'';
+  if(!token){alert('ولّد التوكن أولاً بالضغط على «أنشئ توكن مهمة إلى Wabi»'); return}
+  if(navigator.share){
+    try{ await navigator.share({title:'توكن مهمة إلى Wabi',text:token}); }catch{}
+  }else{
+    const ok=await copyTextToClipboard(token);
+    showToken(token, ok?'نُسخ التوكن إلى الحافظة (المشاركة غير متاحة في هذا المتصفح).':'انسخ التوكن يدويًا من الخانة.', ok);
+  }
+}
+async function importWabiResult(){
+  const inp=$('tokenResultInput'); const raw=inp?inp.value:'';
+  let obj;
+  try{ obj=parseWabiToken(raw,'WABI-RESULT'); }
+  catch(e){ const st=$('tokenStatus'); if(st){st.textContent='❌ '+e.message; st.className='note err';} alert(e.message); return; }
+  const resultText=String(obj.result||'').trim();
+  if(!resultText){ const st=$('tokenStatus'); if(st){st.textContent='❌ التوكن لا يحمل نتيجة (result فارغة).'; st.className='note err';} return; }
+  let t=tasks(); const tid=obj.taskId||obj.id||'';
+  let x=tid?t.find(v=>v.id===tid):null;
+  if(x){
+    x.result=resultText; x.status='مكتملة'; x.error='';
+  }else{
+    x={id:'t_'+Date.now(),name:String(obj.title||'نتيجة من Wabi'),type:String(obj.type||'تنسيق عام'),priority:String(obj.priority||'متوسطة'),sensitive:false,approved:true,assistant:String(obj.assistant||'بحث وتحقق'),status:'مكتملة',result:resultText,error:'',attempts:0,createdAt:Date.now()};
+    t.unshift(x);
+  }
+  setTasks(t);
+  if(memoryReady||zepId()) memAdd('نتيجة Wabi للمهمة "'+x.name+'": '+resultText.slice(0,400), true);
+  addLog('استُوردت نتيجة WABI-RESULT وسُجّلت في: "'+x.name+'"');
+  if(inp) inp.value='';
+  renderAll();
+  const st=$('tokenStatus'); if(st){st.textContent='✅ سُجّلت النتيجة في المهمة "'+x.name+'" (مكتملة) وحُفظت في الذاكرة إن توفرت.'; st.className='note ok';}
+  alert('سُجّلت نتيجة Wabi في المهمة: '+x.name);
+}
+window.taskToWabi=taskToWabi; window.makeGeneralToken=makeGeneralToken; window.shareToken=shareToken; window.importWabiResult=importWabiResult;
+window.__wabiToken={makeWabiToken,parseWabiToken,tokenChecksum,b64urlEncode,b64urlDecode};
+if($('btnMakeToken')) $('btnMakeToken').addEventListener('click', makeGeneralToken);
+if($('btnCopyToken')) $('btnCopyToken').addEventListener('click', async ()=>{ const v=$('tokenOut')?$('tokenOut').value.trim():''; if(!v){alert('لا يوجد توكن بعد'); return} const ok=await copyTextToClipboard(v); showToken(v, ok?'✅ نُسخ التوكن إلى الحافظة.':'انسخ التوكن يدويًا من الخانة.', ok); });
+if($('btnShareToken')) $('btnShareToken').addEventListener('click', shareToken);
+if($('btnImportResult')) $('btnImportResult').addEventListener('click', importWabiResult);
 
 seed(); renderAll(); fillKeysUI(); checkServer(); checkMemory(); renderWabi(); checkWabi();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}

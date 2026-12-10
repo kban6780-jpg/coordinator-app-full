@@ -64,6 +64,7 @@
       <li>تحويل الرد إلى مهمة: أي سطر <code dir="ltr">مهمة:</code> في رد Wabi يظهر زر «📋 حوّل إلى مهمة» ينشئه في تبويب المهام.</li>
       <li>حفظ في الذاكرة: احفظ النتيجة المهمة في Zep من زر «💾 حفظ» تحت أي رد.</li>
       <li>أوامر سريعة: أزرار جاهزة أدناه — تضغط ويرسلها إلى Wabi فورًا.</li>
+      <li>📩 توكن إلى Wabi: زر في كل مهمة (وآخر عام أدناه) يولّد توكن مهمة منسّق <code dir="ltr">WABI-TASK:v1:…</code> وينسخه مباشرة للحافظة — انسخه والصقه عند Wabi.</li>
     </ul>
     <div class="row skills">
       <button class="skill" data-skill="خطط لي مشروع تسويق بالعمولة من الصفر: الفكرة، الجمهور، قنوات مجانية، خطوات أول أسبوع.">💡 خطط مشروع</button>
@@ -83,6 +84,21 @@
     <label>رسالتك إلى Wabi<textarea id="wabiInput" rows="3" placeholder="مثال: ابنِ لي خطة تسويق لـ Cash2Play للأسبوع القادم..."></textarea></label>
     <button id="btnWabiSend" class="primary">إرسال إلى Wabi 🟢</button>
     <p class="note">المحادثة تُحفظ في جهازك فقط (حضور المحادثة). عند وجود مفتاح ملصق يستخدمه Wabi أولًا، وإلا يستعمل مفتاح الخادم.</p>
+  </div>
+  <div class="card">
+    <h2>📩 توكن إلى Wabi</h2>
+    <p>زر «📩 توكن إلى Wabi» في كل مهمة، أو الزر العام هنا، يولّد توكن مهمة منسّقًا (<code dir="ltr">WABI-TASK:v1:…</code>) وينسخه مباشرة للحافظة. انسخه والصقه عند Wabi في المحادثة. التوكن <strong>ليس</strong> مفتاح API ولا سرًا — هو نص عادي يحمل بيانات المهمة فقط.</p>
+    <div class="row">
+      <button id="btnMakeToken" class="primary">📩 أنشئ توكن مهمة إلى Wabi</button>
+      <button id="btnCopyToken">📋 نسخ التوكن</button>
+      <button id="btnShareToken">📤 مشاركة</button>
+    </div>
+    <label>التوكن المولّد (للنسخ اليدوي)<textarea id="tokenOut" rows="4" readonly placeholder="سيظهر التوكن هنا بعد الضغط على الزر — يُنسخ تلقائيًا إن أمكن."></textarea></label>
+    <p id="tokenStatus" class="note">لم يُولَّد أي توكن بعد.</p>
+    <h3>⬇️ استيراد توكن نتيجة من Wabi</h3>
+    <p>بعد أن يرد Wabi عليك في المحادثة، الصق هنا توكن النتيجة <code dir="ltr">WABI-RESULT:v1:…</code> ليُسجَّل في المهمة الأصلية (أو يُنشئ مهمة مكتملة) ويُحفظ في الذاكرة.</p>
+    <label>توكن النتيجة<textarea id="tokenResultInput" rows="3" dir="ltr" placeholder="WABI-RESULT:v1:..."></textarea></label>
+    <button id="btnImportResult" class="primary">⬇️ استيراد النتيجة وتسجيلها</button>
   </div>
 </section>
 
@@ -196,7 +212,7 @@
 </section>
 </main>
 
-<footer>مدير التنسيق الذكي AI — v3.4 • قناة Wabi مباشرة • لا نشر ولا دفع دون موافقتك • المفاتيح في جهازك فقط أو على الخادم</footer>
+<footer>مدير التنسيق الذكي AI — v3.5 • قناة Wabi مباشرة • توكن إلى Wabi • لا نشر ولا دفع دون موافقتك • المفاتيح في جهازك فقط أو على الخادم</footer>
 <script src="app.js"></script>
 </body>
 </html>
