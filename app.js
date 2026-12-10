@@ -107,7 +107,7 @@ async function checkServer(){
     : 'الحالة: ✅ مهيأ بمفاتيح جهازك الملصقة — انسخ مفتاحًا واحدًا على الأقل ثم جرّب تنفيذ مهمة.';
    $('serverStatus').className='note ok';
   }else{
-   $('connStatus').textContent='🟡 الذكاء غير مهيأ بعد — الصق مفتاحًا في في الإعداد';
+   $('connStatus').textContent='🟡 الذكاء غير مهيأ بعد — الصق مفتاحًا في الإعداد';
    $('serverStatus').textContent='الحالة: لم يُضبط أي مفتاح بعد. الصق مفتاحًا واحدًا على الأقل في في الإعداد أعلاه (الأسرع — بلا Vercel) ثم اضغط «حفظ المفاتيح».';
    $('serverStatus').className='note err';
   }
@@ -271,7 +271,7 @@ async function checkWabi(){
    el.textContent='الحالة: ✅ قناة Wabi مباشرة مهيأة ('+(d.configured?'خادم':'مفاتيح جهازك')+(d.configured&&localReady?' + جهازك':'')+') — تكلم مع Wabi الآن.';
    el.className='note ok';
   }else{
-   el.textContent='الحالة: القناة جاهزة لكن غير مهيأة — الصق مفتاحًا في في الإعداد (الإعداد) ثم اضغط «حفظ المفاتيح» و«فحص قناة Wabi».';
+   el.textContent='الحالة: القناة جاهزة لكن غير مهيأة — الصق مفتاحًا في الإعداد (الإعداد) ثم اضغط «حفظ المفاتيح» و«فحص قناة Wabi».';
    el.className='note err';
   }
  }catch(e){
